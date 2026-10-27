@@ -17,11 +17,12 @@ class HtmlSanitizer
         $config->set('Core.Encoding', 'UTF-8');
         $config->set('HTML.Doctype', 'HTML 4.01 Transitional');
 
-        $config->set('HTML.DefinitionID', 'chitravidya-html5');
-        $config->set('HTML.DefinitionRev', 1);
+        $config->set('HTML.DefinitionID', 'chitravidya-html5-v2');
+        $config->set('HTML.DefinitionRev', 2);
 
-        // Allowlist tags and attributes (including HTML5 figure and figcaption)
-        $config->set('HTML.Allowed', 'p,b,strong,i,em,u,s,strike,h2,h3,h4,h5,h6,ul,ol,li,blockquote,hr,br,a[href|title|target|rel],figure[class],figcaption[class],img[src|alt|title|width|height|class],table[class],thead,tbody,tr,th[colspan|rowspan],td[colspan|rowspan],code,pre');
+        // Allowlist tags and attributes (including HTML5 figure and figcaption, width, height, style)
+        $config->set('HTML.Allowed', 'p,b,strong,i,em,u,s,strike,h2,h3,h4,h5,h6,ul,ol,li,blockquote,hr,br,a[href|title|target|rel],figure[class|style],figcaption[class|style],img[src|alt|title|width|height|class|style],table[class],thead,tbody,tr,th[colspan|rowspan],td[colspan|rowspan],code,pre');
+        $config->set('CSS.AllowedProperties', ['width' => true, 'height' => true, 'text-align' => true, 'margin' => true, 'margin-left' => true, 'margin-right' => true, 'float' => true]);
 
         // URL schemes & attributes
         $config->set('URI.AllowedSchemes', ['http' => true, 'https' => true, 'mailto' => true]);

@@ -41,34 +41,117 @@
                 <x-input-error :messages="$errors->get('excerpt')" class="mt-2" />
             </div>
 
-            <!-- Isi Berita / Body (Rich Text with Alpine / HTML Sanitized) -->
+            <!-- Isi Berita / Body (Rich Text Visual WYSIWYG + HTML Sanitized) -->
             <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
                 <div class="flex items-center justify-between mb-2">
                     <x-input-label for="body" value="Isi Berita Lengkap *" class="font-bold text-slate-800" />
-                    <span class="text-[11px] text-slate-400">Dibersihkan otomatis dengan HTMLPurifier</span>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] text-slate-400">Dibersihkan otomatis dengan HTMLPurifier</span>
+                        <div class="inline-flex rounded-md shadow-sm border border-slate-200 bg-slate-50 p-0.5">
+                            <button type="button" @click="toggleMode('visual')" 
+                                    :class="mode === 'visual' ? 'bg-purple-700 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                    class="px-2 py-1 text-xs rounded transition flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                Visual (Word)
+                            </button>
+                            <button type="button" @click="toggleMode('code')" 
+                                    :class="mode === 'code' ? 'bg-purple-700 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                    class="px-2 py-1 text-xs rounded transition flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                                Kode HTML
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Simple Formatting Toolbar -->
+                <!-- Formatting Toolbar -->
                 <div class="flex items-center gap-1 p-2 bg-slate-50 border border-slate-200 rounded-t-md border-b-0 flex-wrap">
-                    <button type="button" @click="insertTag('<b>', '</b>')" class="px-2 py-1 text-xs font-bold bg-white border border-slate-200 rounded hover:bg-slate-100">B</button>
-                    <button type="button" @click="insertTag('<i>', '</i>')" class="px-2 py-1 text-xs italic bg-white border border-slate-200 rounded hover:bg-slate-100">I</button>
-                    <button type="button" @click="insertTag('<u>', '</u>')" class="px-2 py-1 text-xs underline bg-white border border-slate-200 rounded hover:bg-slate-100">U</button>
+                    <button type="button" @click="formatDoc('bold')" class="px-2 py-1 text-xs font-bold bg-white border border-slate-200 rounded hover:bg-slate-100" title="Tebal (Ctrl+B)">B</button>
+                    <button type="button" @click="formatDoc('italic')" class="px-2 py-1 text-xs italic bg-white border border-slate-200 rounded hover:bg-slate-100" title="Miring (Ctrl+I)">I</button>
+                    <button type="button" @click="formatDoc('underline')" class="px-2 py-1 text-xs underline bg-white border border-slate-200 rounded hover:bg-slate-100" title="Garis Bawah (Ctrl+U)">U</button>
                     <span class="h-4 w-px bg-slate-300 mx-1"></span>
-                    <button type="button" @click="insertTag('<h2>', '</h2>')" class="px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded hover:bg-slate-100">H2</button>
-                    <button type="button" @click="insertTag('<h3>', '</h3>')" class="px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded hover:bg-slate-100">H3</button>
-                    <button type="button" @click="insertTag('<blockquote>', '</blockquote>')" class="px-2 py-1 text-xs bg-white border border-slate-200 rounded hover:bg-slate-100">Kutipan</button>
-                    <button type="button" @click="insertTag('<ul>\n  <li>', '</li>\n</ul>')" class="px-2 py-1 text-xs bg-white border border-slate-200 rounded hover:bg-slate-100">Daftar Poin</button>
+                    <button type="button" @click="formatDoc('formatBlock', '<h2>')" class="px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded hover:bg-slate-100" title="Judul Bagian H2">H2</button>
+                    <button type="button" @click="formatDoc('formatBlock', '<h3>')" class="px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded hover:bg-slate-100" title="Sub-Judul H3">H3</button>
+                    <button type="button" @click="formatDoc('formatBlock', '<blockquote>')" class="px-2 py-1 text-xs bg-white border border-slate-200 rounded hover:bg-slate-100" title="Kutipan">Kutipan</button>
+                    <button type="button" @click="formatDoc('insertUnorderedList')" class="px-2 py-1 text-xs bg-white border border-slate-200 rounded hover:bg-slate-100" title="Daftar Poin">Daftar Poin</button>
                     <span class="h-4 w-px bg-slate-300 mx-1"></span>
-                    <label class="px-2 py-1 text-xs bg-white border border-slate-200 rounded hover:bg-slate-100 cursor-pointer text-purple-700 font-medium">
+                    <label class="px-2.5 py-1 text-xs bg-purple-50 border border-purple-300 rounded hover:bg-purple-100 cursor-pointer text-purple-700 font-semibold flex items-center gap-1 transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                         <span>+ Sisipkan Foto Inline</span>
                         <input type="file" @change="uploadInlineImage($event)" accept="image/*" class="hidden">
                     </label>
-                    <span x-show="uploading" class="text-xs text-purple-600 animate-pulse ml-2">Mengunggah gambar...</span>
+                    <span x-show="uploading" class="text-xs text-purple-600 animate-pulse ml-2 font-medium">Mengunggah gambar...</span>
                 </div>
 
-                <textarea id="body" name="body" x-ref="bodyArea" rows="16" 
+                <!-- Floating Toolbar Pengaturan Gambar (Muncul saat foto diklik) -->
+                <div x-show="selectedImage" 
+                     x-cloak
+                     class="flex items-center gap-2 p-2.5 bg-purple-900 text-white rounded-none border-x border-purple-950 flex-wrap text-xs shadow-md">
+                    <span class="font-bold flex items-center gap-1 text-amber-300">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        Ubah Ukuran Foto:
+                    </span>
+
+                    <!-- Tombol Perkecil & Perbesar Presisi -->
+                    <button type="button" @click="resizeSelectedImage(-10)" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded font-bold border border-white/20 flex items-center gap-1" title="Perkecil 10%">
+                        <span>➖ Perkecil</span>
+                    </button>
+                    <button type="button" @click="resizeSelectedImage(10)" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded font-bold border border-white/20 flex items-center gap-1" title="Perbesar 10%">
+                        <span>➕ Perbesar</span>
+                    </button>
+
+                    <!-- Preset Ukuran Cepat -->
+                    <div class="inline-flex rounded border border-white/20 overflow-hidden">
+                        <button type="button" @click="setImageWidth('25%')" :class="currentImageWidth === '25%' ? 'bg-amber-400 text-slate-900 font-bold' : 'hover:bg-white/10 text-white'" class="px-2 py-1 text-[11px] border-r border-white/20">25%</button>
+                        <button type="button" @click="setImageWidth('50%')" :class="currentImageWidth === '50%' ? 'bg-amber-400 text-slate-900 font-bold' : 'hover:bg-white/10 text-white'" class="px-2 py-1 text-[11px] border-r border-white/20">50%</button>
+                        <button type="button" @click="setImageWidth('75%')" :class="currentImageWidth === '75%' ? 'bg-amber-400 text-slate-900 font-bold' : 'hover:bg-white/10 text-white'" class="px-2 py-1 text-[11px] border-r border-white/20">75%</button>
+                        <button type="button" @click="setImageWidth('100%')" :class="currentImageWidth === '100%' ? 'bg-amber-400 text-slate-900 font-bold' : 'hover:bg-white/10 text-white'" class="px-2 py-1 text-[11px]">100%</button>
+                    </div>
+
+                    <!-- Slider Persentase Bebas (Seperti di Word) -->
+                    <div class="flex items-center gap-1.5 bg-white/10 px-2 py-1 rounded border border-white/20">
+                        <span class="text-[11px] text-purple-200">Geser:</span>
+                        <input type="range" min="15" max="100" step="5" 
+                               :value="parseInt(currentImageWidth) || 100" 
+                               @input="setImageWidth($event.target.value + '%')" 
+                               class="w-20 sm:w-28 accent-amber-400 cursor-pointer">
+                        <span class="text-[11px] font-mono font-bold text-amber-300 w-10 text-right" x-text="currentImageWidth || '100%'"></span>
+                    </div>
+
+                    <span class="h-4 w-px bg-white/30 mx-1 hidden sm:inline-block"></span>
+
+                    <!-- Perataan Posisi Gambar -->
+                    <div class="flex items-center gap-1">
+                        <span class="text-[11px] text-purple-200">Posisi:</span>
+                        <button type="button" @click="setImageAlign('left')" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded border border-white/20" title="Rata Kiri">⬅️ Kiri</button>
+                        <button type="button" @click="setImageAlign('center')" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded border border-white/20" title="Di Tengah">⏺️ Tengah</button>
+                        <button type="button" @click="setImageAlign('right')" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded border border-white/20" title="Rata Kanan">➡️ Kanan</button>
+                    </div>
+
+                    <!-- Tombol Hapus Gambar -->
+                    <button type="button" @click="deleteSelectedImage()" class="ml-auto px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded flex items-center gap-1 transition" title="Hapus foto ini">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        <span>Hapus</span>
+                    </button>
+                    <button type="button" @click="deselectImage()" class="px-1.5 py-1 text-purple-300 hover:text-white" title="Tutup Toolbar Foto">✕</button>
+                </div>
+
+                <!-- Visual WYSIWYG Editor Container (Foto terlihat langsung di sini) -->
+                <div x-show="mode === 'visual'" 
+                     x-ref="visualEditor" 
+                     contenteditable="true"
+                     class="visual-editor block w-full min-h-[460px] p-4 bg-white border border-gray-300 rounded-b-md shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 focus:border-purple-600 text-slate-800 leading-relaxed text-base"
+                     placeholder="Tuliskan isi berita di sini..."></div>
+
+                <!-- Fallback Code Textarea (Hanya aktif saat Mode Kode HTML) -->
+                <textarea id="body" name="body" x-ref="bodyArea" rows="18" 
+                          x-show="mode === 'code'"
                           class="block w-full border-gray-300 focus:border-purple-600 focus:ring-purple-600 rounded-b-md shadow-sm font-mono text-sm leading-relaxed"
                           placeholder="Tuliskan isi berita di sini...">{{ old('body', $article->body ?? '') }}</textarea>
+
+                <p class="text-[11px] text-slate-500 mt-2 flex items-center justify-between">
+                    <span>💡 <b>Tips:</b> Klik foto di dalam area editor untuk memperbesar, memperkecil, atau menggeser posisinya seperti di Microsoft Word.</span>
+                </p>
                 <x-input-error :messages="$errors->get('body')" class="mt-2" />
             </div>
 
@@ -222,10 +305,259 @@
     </div>
 </div>
 
+<style>
+.visual-editor {
+    font-family: 'Merriweather', Georgia, serif;
+    font-size: 1.05rem;
+    line-height: 1.85;
+}
+.visual-editor p {
+    margin-bottom: 1.25rem;
+}
+.visual-editor h2 {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 1.75rem;
+    margin-bottom: 0.75rem;
+}
+.visual-editor h3 {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+.visual-editor blockquote {
+    border-left: 4px solid #7c1fa0;
+    padding-left: 1rem;
+    margin: 1.5rem 0;
+    font-style: italic;
+    color: #475569;
+    background-color: #faf5ff;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    border-radius: 0 0.375rem 0.375rem 0;
+}
+.visual-editor ul {
+    list-style-type: disc;
+    margin-left: 1.5rem;
+    margin-bottom: 1.25rem;
+}
+.visual-editor ol {
+    list-style-type: decimal;
+    margin-left: 1.5rem;
+    margin-bottom: 1.25rem;
+}
+.visual-editor figure {
+    margin: 1.75rem 0;
+    clear: both;
+}
+.visual-editor figure img {
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+    transition: outline 0.15s ease-in-out;
+    cursor: pointer;
+}
+.visual-editor figure img.is-selected {
+    outline: 3px solid #7c1fa0 !important;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px rgba(124, 31, 160, 0.2);
+}
+.visual-editor figcaption {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.8rem;
+    color: #64748b;
+    margin-top: 0.5rem;
+    text-align: center;
+    font-style: italic;
+}
+</style>
+
 <script>
 function articleForm() {
     return {
+        mode: 'visual',
         uploading: false,
+        selectedImage: null,
+        currentImageWidth: '100%',
+
+        init() {
+            // Muat isi teks awal ke editor visual
+            const initialHtml = this.$refs.bodyArea.value;
+            this.$refs.visualEditor.innerHTML = initialHtml;
+
+            // Klik gambar untuk menampilkan toolbar format ukuran
+            this.$refs.visualEditor.addEventListener('click', (e) => {
+                if (e.target.tagName === 'IMG') {
+                    this.selectImage(e.target);
+                } else if (!e.target.closest('button') && !e.target.closest('input')) {
+                    this.deselectImage();
+                }
+            });
+
+            // Sinkronisasi otomatis ke textarea saat pengguna mengetik
+            this.$refs.visualEditor.addEventListener('input', () => {
+                this.syncContent();
+            });
+
+            // Pastikan textarea selalu sinkron sebelum form dikirim
+            const form = this.$refs.bodyArea.closest('form');
+            if (form) {
+                form.addEventListener('submit', () => {
+                    this.syncContent();
+                });
+            }
+        },
+
+        toggleMode(newMode) {
+            if (newMode === this.mode) return;
+            if (newMode === 'code') {
+                this.syncContent();
+                this.deselectImage();
+                this.mode = 'code';
+            } else {
+                this.$refs.visualEditor.innerHTML = this.$refs.bodyArea.value;
+                this.mode = 'visual';
+            }
+        },
+
+        syncContent() {
+            if (this.mode === 'visual') {
+                // Bersihkan outline sementara sebelum membaca HTML
+                if (this.selectedImage) {
+                    this.selectedImage.classList.remove('is-selected');
+                }
+                this.$refs.bodyArea.value = this.$refs.visualEditor.innerHTML.trim();
+                if (this.selectedImage) {
+                    this.selectedImage.classList.add('is-selected');
+                }
+            } else {
+                this.$refs.visualEditor.innerHTML = this.$refs.bodyArea.value;
+            }
+        },
+
+        selectImage(img) {
+            if (this.selectedImage) {
+                this.selectedImage.classList.remove('is-selected');
+            }
+            this.selectedImage = img;
+            img.classList.add('is-selected');
+
+            // Deteksi lebar aktif (style width atau attribute width)
+            let w = img.style.width || img.getAttribute('width') || '100%';
+            if (w.endsWith('%')) {
+                this.currentImageWidth = w;
+            } else if (w.endsWith('px')) {
+                // Konversi px ke estimasi persentase container
+                const containerW = this.$refs.visualEditor.clientWidth || 700;
+                const percent = Math.min(100, Math.round((parseInt(w) / containerW) * 100));
+                this.currentImageWidth = percent + '%';
+            } else {
+                this.currentImageWidth = '100%';
+            }
+        },
+
+        deselectImage() {
+            if (this.selectedImage) {
+                this.selectedImage.classList.remove('is-selected');
+                this.selectedImage = null;
+            }
+        },
+
+        setImageWidth(width) {
+            if (!this.selectedImage) return;
+            this.selectedImage.style.width = width;
+            this.selectedImage.setAttribute('width', width);
+            this.currentImageWidth = width;
+
+            const figure = this.selectedImage.closest('figure');
+            if (figure) {
+                // Pastikan figure tidak membatasi ukuran gambar
+                if (figure.style.textAlign === 'center' || !figure.style.textAlign) {
+                    this.selectedImage.style.margin = '0 auto';
+                    this.selectedImage.style.display = 'block';
+                }
+            }
+            this.syncContent();
+        },
+
+        resizeSelectedImage(delta) {
+            if (!this.selectedImage) return;
+            let current = parseInt(this.currentImageWidth) || 100;
+            let next = Math.min(100, Math.max(15, current + delta));
+            this.setImageWidth(next + '%');
+        },
+
+        setImageAlign(align) {
+            if (!this.selectedImage) return;
+            const figure = this.selectedImage.closest('figure');
+            if (figure) {
+                if (align === 'center') {
+                    figure.style.float = 'none';
+                    figure.style.textAlign = 'center';
+                    figure.style.margin = '1.75rem auto';
+                    this.selectedImage.style.margin = '0 auto';
+                    this.selectedImage.style.display = 'block';
+                } else if (align === 'left') {
+                    figure.style.float = 'left';
+                    figure.style.textAlign = 'left';
+                    figure.style.margin = '0.5rem 1.5rem 1rem 0';
+                    this.selectedImage.style.display = 'inline-block';
+                    this.selectedImage.style.margin = '0';
+                } else if (align === 'right') {
+                    figure.style.float = 'right';
+                    figure.style.textAlign = 'right';
+                    figure.style.margin = '0.5rem 0 1rem 1.5rem';
+                    this.selectedImage.style.display = 'inline-block';
+                    this.selectedImage.style.margin = '0';
+                }
+            } else {
+                if (align === 'center') {
+                    this.selectedImage.style.display = 'block';
+                    this.selectedImage.style.margin = '1.5rem auto';
+                    this.selectedImage.style.float = 'none';
+                } else if (align === 'left') {
+                    this.selectedImage.style.float = 'left';
+                    this.selectedImage.style.margin = '0.5rem 1rem 1rem 0';
+                } else if (align === 'right') {
+                    this.selectedImage.style.float = 'right';
+                    this.selectedImage.style.margin = '0.5rem 0 1rem 1rem';
+                }
+            }
+            this.syncContent();
+        },
+
+        deleteSelectedImage() {
+            if (!this.selectedImage) return;
+            const figure = this.selectedImage.closest('figure');
+            if (figure) {
+                figure.remove();
+            } else {
+                this.selectedImage.remove();
+            }
+            this.selectedImage = null;
+            this.syncContent();
+        },
+
+        formatDoc(cmd, value = null) {
+            if (this.mode === 'visual') {
+                this.$refs.visualEditor.focus();
+                document.execCommand(cmd, false, value);
+                this.syncContent();
+            } else {
+                if (cmd === 'bold') this.insertTag('<b>', '</b>');
+                else if (cmd === 'italic') this.insertTag('<i>', '</i>');
+                else if (cmd === 'underline') this.insertTag('<u>', '</u>');
+                else if (cmd === 'formatBlock' && value === '<h2>') this.insertTag('<h2>', '</h2>');
+                else if (cmd === 'formatBlock' && value === '<h3>') this.insertTag('<h3>', '</h3>');
+                else if (cmd === 'formatBlock' && value === '<blockquote>') this.insertTag('<blockquote>', '</blockquote>');
+                else if (cmd === 'insertUnorderedList') this.insertTag('<ul>\n  <li>', '</li>\n</ul>');
+            }
+        },
+
         insertTag(openTag, closeTag) {
             const textarea = this.$refs.bodyArea;
             const start = textarea.selectionStart;
@@ -235,7 +567,9 @@ function articleForm() {
             textarea.value = text.substring(0, start) + openTag + selected + closeTag + text.substring(end);
             textarea.focus();
             textarea.selectionEnd = start + openTag.length + selected.length;
+            this.syncContent();
         },
+
         async uploadInlineImage(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -256,8 +590,20 @@ function articleForm() {
                 });
                 const data = await response.json();
                 if (data.location) {
-                    const imgTag = `\n<figure class="my-4">\n  <img src="${data.location}" alt="Gambar Liputan" class="rounded-lg shadow-sm w-full">\n  <figcaption class="text-xs text-slate-500 mt-1 text-center">Keterangan foto</figcaption>\n</figure>\n`;
-                    this.insertTag(imgTag, '');
+                    const imgHtml = `\n<figure class="my-6" style="text-align: center;">\n  <img src="${data.location}" alt="Gambar Liputan" style="width: 75%; max-width: 100%; display: block; margin: 0 auto;" class="rounded-lg shadow-sm">\n  <figcaption class="text-xs text-slate-500 mt-2 text-center italic">Klik di sini untuk menulis keterangan foto...</figcaption>\n</figure><p><br></p>\n`;
+                    if (this.mode === 'visual') {
+                        this.$refs.visualEditor.focus();
+                        document.execCommand('insertHTML', false, imgHtml);
+                        this.syncContent();
+
+                        // Otomatis pilih gambar baru yang baru saja diunggah
+                        const imgs = this.$refs.visualEditor.querySelectorAll('img');
+                        if (imgs.length > 0) {
+                            this.selectImage(imgs[imgs.length - 1]);
+                        }
+                    } else {
+                        this.insertTag(imgHtml, '');
+                    }
                 } else {
                     alert('Gagal mengunggah gambar: ' + (data.message || 'Error'));
                 }
