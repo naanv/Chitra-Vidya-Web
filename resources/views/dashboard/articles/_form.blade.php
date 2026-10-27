@@ -66,18 +66,74 @@
                         </div>
                     </div>
 
-                    <!-- Formatting Toolbar -->
-                    <div class="flex items-center gap-1 p-2 bg-slate-50 border border-slate-200 rounded-t-md border-b-0 flex-wrap">
-                        <button type="button" @click="formatDoc('bold')" class="px-2 py-1 text-xs font-bold bg-white border border-slate-200 rounded hover:bg-slate-100" title="Tebal (Ctrl+B)">B</button>
-                        <button type="button" @click="formatDoc('italic')" class="px-2 py-1 text-xs italic bg-white border border-slate-200 rounded hover:bg-slate-100" title="Miring (Ctrl+I)">I</button>
-                        <button type="button" @click="formatDoc('underline')" class="px-2 py-1 text-xs underline bg-white border border-slate-200 rounded hover:bg-slate-100" title="Garis Bawah (Ctrl+U)">U</button>
-                        <span class="h-4 w-px bg-slate-300 mx-1"></span>
-                        <button type="button" @click="formatDoc('formatBlock', '<h2>')" class="px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded hover:bg-slate-100" title="Judul Bagian H2">H2</button>
-                        <button type="button" @click="formatDoc('formatBlock', '<h3>')" class="px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded hover:bg-slate-100" title="Sub-Judul H3">H3</button>
-                        <button type="button" @click="formatDoc('formatBlock', '<blockquote>')" class="px-2 py-1 text-xs bg-white border border-slate-200 rounded hover:bg-slate-100" title="Kutipan">Kutipan</button>
-                        <button type="button" @click="formatDoc('insertUnorderedList')" class="px-2 py-1 text-xs bg-white border border-slate-200 rounded hover:bg-slate-100" title="Daftar Poin">Daftar Poin</button>
-                        <span class="h-4 w-px bg-slate-300 mx-1"></span>
-                        <label class="px-2.5 py-1 text-xs bg-purple-50 border border-purple-300 rounded hover:bg-purple-100 cursor-pointer text-purple-700 font-semibold flex items-center gap-1 transition">
+                    <!-- Formatting Toolbar Lengkap Ala Word -->
+                    <div class="flex items-center gap-1 p-2 bg-slate-50 border border-slate-200 rounded-t-md border-b-0 flex-wrap text-xs">
+                        <!-- Riwayat: Undo & Redo -->
+                        <div class="inline-flex rounded border border-slate-200 bg-white">
+                            <button type="button" @click="formatDoc('undo')" class="px-2 py-1 hover:bg-slate-100 border-r border-slate-200 text-slate-700" title="Urungkan (Undo - Ctrl+Z)">↺</button>
+                            <button type="button" @click="formatDoc('redo')" class="px-2 py-1 hover:bg-slate-100 text-slate-700" title="Ulangi (Redo - Ctrl+Y)">↻</button>
+                        </div>
+
+                        <span class="h-4 w-px bg-slate-300 mx-0.5"></span>
+
+                        <!-- Gaya Karakter: Bold, Italic, Underline, Strike -->
+                        <div class="inline-flex rounded border border-slate-200 bg-white">
+                            <button type="button" @click="formatDoc('bold')" class="px-2 py-1 font-bold hover:bg-slate-100 border-r border-slate-200 text-slate-800" title="Tebal (Ctrl+B)">B</button>
+                            <button type="button" @click="formatDoc('italic')" class="px-2 py-1 italic hover:bg-slate-100 border-r border-slate-200 text-slate-800" title="Miring (Ctrl+I)">I</button>
+                            <button type="button" @click="formatDoc('underline')" class="px-2 py-1 underline hover:bg-slate-100 border-r border-slate-200 text-slate-800" title="Garis Bawah (Ctrl+U)">U</button>
+                            <button type="button" @click="formatDoc('strikeThrough')" class="px-2 py-1 line-through hover:bg-slate-100 text-slate-800" title="Coret Teks">S</button>
+                        </div>
+
+                        <span class="h-4 w-px bg-slate-300 mx-0.5"></span>
+
+                        <!-- Heading & Kutipan -->
+                        <div class="inline-flex rounded border border-slate-200 bg-white">
+                            <button type="button" @click="formatDoc('formatBlock', '<p>')" class="px-2 py-1 font-medium hover:bg-slate-100 border-r border-slate-200 text-slate-700" title="Paragraf Normal">P</button>
+                            <button type="button" @click="formatDoc('formatBlock', '<h2>')" class="px-2 py-1 font-bold hover:bg-slate-100 border-r border-slate-200 text-slate-800" title="Heading 2">H2</button>
+                            <button type="button" @click="formatDoc('formatBlock', '<h3>')" class="px-2 py-1 font-semibold hover:bg-slate-100 border-r border-slate-200 text-slate-800" title="Heading 3">H3</button>
+                            <button type="button" @click="formatDoc('formatBlock', '<blockquote>')" class="px-2 py-1 italic hover:bg-slate-100 text-slate-700" title="Kutipan (Blockquote)">❝</button>
+                        </div>
+
+                        <span class="h-4 w-px bg-slate-300 mx-0.5"></span>
+
+                        <!-- Perataan Teks (Alignment) -->
+                        <div class="inline-flex rounded border border-slate-200 bg-white">
+                            <button type="button" @click="formatDoc('justifyLeft')" class="px-2 py-1 hover:bg-slate-100 border-r border-slate-200 text-slate-700" title="Rata Kiri">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h14"/></svg>
+                            </button>
+                            <button type="button" @click="formatDoc('justifyCenter')" class="px-2 py-1 hover:bg-slate-100 border-r border-slate-200 text-slate-700" title="Rata Tengah">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M7 12h10M5 18h14"/></svg>
+                            </button>
+                            <button type="button" @click="formatDoc('justifyRight')" class="px-2 py-1 hover:bg-slate-100 border-r border-slate-200 text-slate-700" title="Rata Kanan">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M10 12h10M6 18h14"/></svg>
+                            </button>
+                            <button type="button" @click="formatDoc('justifyFull')" class="px-2 py-1 hover:bg-slate-100 text-slate-700" title="Rata Kiri-Kanan (Justify)">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                            </button>
+                        </div>
+
+                        <span class="h-4 w-px bg-slate-300 mx-0.5"></span>
+
+                        <!-- Daftar & Garis -->
+                        <div class="inline-flex rounded border border-slate-200 bg-white">
+                            <button type="button" @click="formatDoc('insertUnorderedList')" class="px-2 py-1 hover:bg-slate-100 border-r border-slate-200 text-slate-700" title="Daftar Poin (Bullets)">• List</button>
+                            <button type="button" @click="formatDoc('insertOrderedList')" class="px-2 py-1 hover:bg-slate-100 border-r border-slate-200 text-slate-700" title="Daftar Nomor (Numbered)">1. List</button>
+                            <button type="button" @click="formatDoc('insertHorizontalRule')" class="px-2 py-1 hover:bg-slate-100 text-slate-700" title="Garis Pembatas (HR)">― Garis</button>
+                        </div>
+
+                        <span class="h-4 w-px bg-slate-300 mx-0.5"></span>
+
+                        <!-- Tautan & Bersihkan Format -->
+                        <div class="inline-flex rounded border border-slate-200 bg-white">
+                            <button type="button" @click="formatDoc('createLink')" class="px-2 py-1 hover:bg-slate-100 border-r border-slate-200 text-purple-700 font-semibold" title="Sisipkan Link Tautan">🔗 Link</button>
+                            <button type="button" @click="formatDoc('unlink')" class="px-2 py-1 hover:bg-slate-100 border-r border-slate-200 text-slate-600" title="Hapus Link">✕</button>
+                            <button type="button" @click="formatDoc('removeFormat')" class="px-2 py-1 hover:bg-slate-100 text-slate-600" title="Hapus Format (Clear)">🧹 Bersihkan</button>
+                        </div>
+
+                        <span class="h-4 w-px bg-slate-300 mx-0.5"></span>
+
+                        <!-- Sisipkan Foto Inline -->
+                        <label class="px-2.5 py-1 text-xs bg-purple-50 border border-purple-300 rounded hover:bg-purple-100 cursor-pointer text-purple-700 font-bold flex items-center gap-1 transition shadow-2xs">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             <span>+ Sisipkan Foto Inline</span>
                             <input type="file" @change="uploadInlineImage($event)" accept="image/*" class="hidden">
@@ -139,17 +195,17 @@
                     </div>
                 </div>
 
-                <!-- Visual WYSIWYG Editor Container (Foto terlihat langsung di sini & scroll terpisah) -->
+                <!-- Visual WYSIWYG Editor Container (Batas tinggi kompak ~380px & scroll internal) -->
                 <div x-show="mode === 'visual'" 
                      x-ref="visualEditor" 
                      contenteditable="true"
-                     class="visual-editor block w-full min-h-[460px] max-h-[680px] overflow-y-auto p-4 bg-white border border-gray-300 rounded-b-md shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 focus:border-purple-600 text-slate-800 leading-relaxed text-base"
+                     class="visual-editor block w-full h-[380px] sm:h-[400px] overflow-y-auto p-4 bg-white border border-gray-300 rounded-b-md shadow-xs focus:outline-none focus:ring-2 focus:ring-purple-600 focus:border-purple-600 text-slate-800 leading-relaxed text-base"
                      placeholder="Tuliskan isi berita di sini..."></div>
 
-                <!-- Fallback Code Textarea (Hanya aktif saat Mode Kode HTML & scroll terpisah) -->
-                <textarea id="body" name="body" x-ref="bodyArea" rows="18" 
+                <!-- Fallback Code Textarea (Batas tinggi kompak ~380px & scroll internal) -->
+                <textarea id="body" name="body" x-ref="bodyArea" rows="14" 
                           x-show="mode === 'code'"
-                          class="block w-full max-h-[680px] overflow-y-auto border-gray-300 focus:border-purple-600 focus:ring-purple-600 rounded-b-md shadow-sm font-mono text-sm leading-relaxed"
+                          class="block w-full h-[380px] sm:h-[400px] overflow-y-auto border-gray-300 focus:border-purple-600 focus:ring-purple-600 rounded-b-md shadow-xs font-mono text-sm leading-relaxed"
                           placeholder="Tuliskan isi berita di sini...">{{ old('body', $article->body ?? '') }}</textarea>
 
                 <p class="text-[11px] text-slate-500 mt-2 flex items-center justify-between">
@@ -566,16 +622,35 @@ function articleForm() {
         formatDoc(cmd, value = null) {
             if (this.mode === 'visual') {
                 this.$refs.visualEditor.focus();
-                document.execCommand(cmd, false, value);
+                if (cmd === 'createLink') {
+                    const url = prompt('Masukkan tautan URL (contoh: https://smkpariwisatatriatmajayabadung.sch.id):', 'https://');
+                    if (url && url !== 'https://') {
+                        document.execCommand('createLink', false, url);
+                    }
+                } else {
+                    document.execCommand(cmd, false, value);
+                }
                 this.syncContent();
             } else {
                 if (cmd === 'bold') this.insertTag('<b>', '</b>');
                 else if (cmd === 'italic') this.insertTag('<i>', '</i>');
                 else if (cmd === 'underline') this.insertTag('<u>', '</u>');
+                else if (cmd === 'strikeThrough') this.insertTag('<s>', '</s>');
+                else if (cmd === 'formatBlock' && value === '<p>') this.insertTag('<p>', '</p>');
                 else if (cmd === 'formatBlock' && value === '<h2>') this.insertTag('<h2>', '</h2>');
                 else if (cmd === 'formatBlock' && value === '<h3>') this.insertTag('<h3>', '</h3>');
                 else if (cmd === 'formatBlock' && value === '<blockquote>') this.insertTag('<blockquote>', '</blockquote>');
                 else if (cmd === 'insertUnorderedList') this.insertTag('<ul>\n  <li>', '</li>\n</ul>');
+                else if (cmd === 'insertOrderedList') this.insertTag('<ol>\n  <li>', '</li>\n</ol>');
+                else if (cmd === 'insertHorizontalRule') this.insertTag('\n<hr>\n', '');
+                else if (cmd === 'justifyLeft') this.insertTag('<p style="text-align: left;">', '</p>');
+                else if (cmd === 'justifyCenter') this.insertTag('<p style="text-align: center;">', '</p>');
+                else if (cmd === 'justifyRight') this.insertTag('<p style="text-align: right;">', '</p>');
+                else if (cmd === 'justifyFull') this.insertTag('<p style="text-align: justify;">', '</p>');
+                else if (cmd === 'createLink') {
+                    const url = prompt('Masukkan tautan URL:', 'https://');
+                    if (url && url !== 'https://') this.insertTag(`<a href="${url}" target="_blank">`, '</a>');
+                }
             }
         },
 
