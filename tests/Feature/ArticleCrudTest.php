@@ -206,4 +206,16 @@ class ArticleCrudTest extends TestCase
         $this->assertStringContainsString('<p>Paragraf normal</p>', $clean);
         $this->assertStringContainsString('<b>Teks Tebal</b>', $clean);
     }
+
+    public function test_html_purifier_preserves_figures_and_normalizes_local_storage_urls(): void
+    {
+        $sanitizer = app(HtmlSanitizer::class);
+        $dirty = '<figure class="my-4"><img src="http://localhost/storage/media/test.png" alt="Foto" class="rounded"><figcaption class="text-xs">Keterangan</figcaption></figure>';
+
+        $clean = $sanitizer->clean($dirty);
+
+        $this->assertStringContainsString('<figure class="my-4">', $clean);
+        $this->assertStringContainsString('src="/storage/media/test.png"', $clean);
+        $this->assertStringContainsString('<figcaption class="text-xs">Keterangan</figcaption>', $clean);
+    }
 }

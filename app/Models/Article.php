@@ -75,6 +75,15 @@ class Article extends Model
         return $this->morphMany(ReviewLog::class, 'reviewable');
     }
 
+    public function getBodyAttribute($value): string
+    {
+        if (empty($value)) {
+            return '';
+        }
+
+        return preg_replace('#https?://(?:localhost|127\.0\.0\.1)(?::\d+)?/storage/#i', '/storage/', $value);
+    }
+
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('status', ContentStatus::Published->value)

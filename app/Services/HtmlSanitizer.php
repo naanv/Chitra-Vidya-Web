@@ -17,8 +17,11 @@ class HtmlSanitizer
         $config->set('Core.Encoding', 'UTF-8');
         $config->set('HTML.Doctype', 'HTML 4.01 Transitional');
 
-        // Allowlist tags and attributes
-        $config->set('HTML.Allowed', 'p,b,strong,i,em,u,s,strike,h2,h3,h4,h5,h6,ul,ol,li,blockquote,hr,br,a[href|title|target|rel],img[src|alt|title|width|height|class],table[class],thead,tbody,tr,th[colspan|rowspan],td[colspan|rowspan],code,pre');
+        $config->set('HTML.DefinitionID', 'chitravidya-html5');
+        $config->set('HTML.DefinitionRev', 1);
+
+        // Allowlist tags and attributes (including HTML5 figure and figcaption)
+        $config->set('HTML.Allowed', 'p,b,strong,i,em,u,s,strike,h2,h3,h4,h5,h6,ul,ol,li,blockquote,hr,br,a[href|title|target|rel],figure[class],figcaption[class],img[src|alt|title|width|height|class],table[class],thead,tbody,tr,th[colspan|rowspan],td[colspan|rowspan],code,pre');
 
         // URL schemes & attributes
         $config->set('URI.AllowedSchemes', ['http' => true, 'https' => true, 'mailto' => true]);
@@ -33,6 +36,12 @@ class HtmlSanitizer
         }
         $config->set('Cache.SerializerPath', $cachePath);
 
+        // Custom HTML5 elements (figure & figcaption) - must be called after all $config->set()
+        if ($def = $config->maybeGetRawHTMLDefinition()) {
+            $def->addElement('figure', 'Block', 'Flow', 'Common');
+            $def->addElement('figcaption', 'Inline', 'Flow', 'Common');
+        }
+
         $this->purifier = new HTMLPurifier($config);
     }
 
@@ -44,6 +53,9 @@ class HtmlSanitizer
         if (empty($dirtyHtml)) {
             return '';
         }
+
+        // Normalize local storage URLs to root-relative paths (/storage/...) so they work reliably across ports and domains
+        $dirtyHtml = preg_replace('#https?://(?:localhost|127\.0\.0\.1)(?::\d+)?/storage/#i', '/storage/', $dirtyHtml);
 
         return $this->purifier->purify($dirtyHtml);
     }

@@ -7,7 +7,6 @@ use App\Http\Requests\Media\UploadMediaRequest;
 use App\Models\MediaFile;
 use App\Services\ImageProcessor;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Storage;
 
 class MediaController extends Controller
 {
@@ -33,8 +32,11 @@ class MediaController extends Controller
             'created_at' => now(),
         ]);
 
+        $relativeUrl = '/storage/'.ltrim($relativePath, '/');
+
         return response()->json([
-            'location' => Storage::disk('public')->url($relativePath),
+            'location' => $relativeUrl,
+            'url' => $relativeUrl,
             'path' => $relativePath,
             'id' => $media->id,
         ]);
