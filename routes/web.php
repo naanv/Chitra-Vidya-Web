@@ -5,7 +5,13 @@ use App\Http\Controllers\Public\AboutController;
 use App\Http\Controllers\Public\ArticleController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\MagazineController;
+use App\Http\Controllers\Public\SeoController;
 use Illuminate\Support\Facades\Route;
+
+// Rute SEO, Sitemap & RSS Feed
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('/rss.xml', [SeoController::class, 'feed'])->name('rss.feed');
+Route::get('/feed', [SeoController::class, 'feed']);
 
 // Rute Publik Berita & Beranda
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -21,12 +27,12 @@ Route::get('/majalah/{slug}/file', [MagazineController::class, 'download'])->nam
 Route::get('/tentang', [AboutController::class, 'index'])->name('about');
 
 // Alias route('dashboard')
-Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('auth')->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['auth', 'two-factor'])->name('dashboard');
 
 // Profil Akun
 use App\Http\Controllers\ProfileController;
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'two-factor'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

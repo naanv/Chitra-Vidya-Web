@@ -2,16 +2,19 @@
 
 use App\Http\Controllers\Dashboard\AcademicPeriodController;
 use App\Http\Controllers\Dashboard\ArticleController;
+use App\Http\Controllers\Dashboard\AuditLogController;
 use App\Http\Controllers\Dashboard\CategoryController;
 use App\Http\Controllers\Dashboard\MagazineController;
 use App\Http\Controllers\Dashboard\MediaController;
 use App\Http\Controllers\Dashboard\MemberController;
 use App\Http\Controllers\Dashboard\MemberUnitController;
 use App\Http\Controllers\Dashboard\ReviewQueueController;
+use App\Http\Controllers\Dashboard\SiteSettingController;
 use App\Http\Controllers\Dashboard\StyleguideController;
+use App\Http\Controllers\Dashboard\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'two-factor'])->group(function () {
     Route::get('/styleguide', [StyleguideController::class, 'index'])->name('styleguide');
 
     // Manajemen Berita
@@ -43,4 +46,16 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('periods', AcademicPeriodController::class)->except(['create', 'show', 'edit', 'destroy']);
     Route::post('/periods/copy-members', [AcademicPeriodController::class, 'copyMembers'])->name('periods.copy-members');
     Route::resource('units', MemberUnitController::class)->except(['create', 'show', 'edit', 'destroy']);
+
+    // Manajemen Pengguna (Admin)
+    Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.update-role');
+    Route::post('/users/{user}/toggle-active', [UserController::class, 'toggleActive'])->name('users.toggle-active');
+
+    // Pengaturan Situs (Admin)
+    Route::get('/settings', [SiteSettingController::class, 'index'])->name('settings.index');
+    Route::put('/settings', [SiteSettingController::class, 'update'])->name('settings.update');
+
+    // Audit Log Viewer (Admin)
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 });

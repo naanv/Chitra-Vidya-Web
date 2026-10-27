@@ -15,6 +15,8 @@ Semua pustaka pihak ketiga yang digunakan dalam proyek ini wajib memiliki lisens
 | `phpunit/phpunit` | ^11.5 | BSD-3-Clause | Framework unit & feature testing otomatis. |
 | `laravel/pint` | ^1.24 | MIT | Code style linter otomatis berbasis standar Laravel. |
 | `fakerphp/faker` | ^1.23 | MIT | Generator data tiruan berlabel untuk database seeder lokal. |
+| `pragmarx/google2fa-laravel` | ^3.0 | BSD-3-Clause | Implementasi 2FA TOTP (Google Authenticator) di atas Laravel Breeze (PRD Bagian 2, 9). |
+| `bacon/bacon-qr-code` | ^2.0 | BSD-2-Clause | Generator kode QR SVG inline untuk setup pemindaian 2FA TOTP. |
 
 ---
 

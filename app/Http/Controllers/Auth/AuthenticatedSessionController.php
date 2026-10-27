@@ -32,6 +32,21 @@ class AuthenticatedSessionController extends Controller
         $user = Auth::user();
         if ($user) {
             AuditLogger::log('auth.login', $user, ['ip' => $request->ip()]);
+
+            if ($user->hasEnabledTwoFactor()) {
+                $request->session()->put('auth.2fa_passed', false);
+
+                return redirect()->route('two-factor.challenge');
+            }
+
+            if ($user->isAdmin()) {
+                $request->session()->put('auth.2fa_passed', false);
+
+                return redirect()->route('two-factor.setup')
+                    ->with('warning', 'Sebagai Administrator, Anda wajib mengaktifkan Autentikasi Dua Langkah (2FA TOTP) sebelum melanjutkan.');
+            }
+
+            $request->session()->put('auth.2fa_passed', true);
         }
 
         return redirect()->intended(route('dashboard', absolute: false));

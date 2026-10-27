@@ -7,8 +7,26 @@
 
     <title>{{ $title ?? \App\Models\SiteSetting::get('site_name', 'Chitra Vidya') }} · {{ \App\Models\SiteSetting::get('school_name', 'SMK Pariwisata Triatma Jaya Badung') }}</title>
 
-    <!-- Meta SEO -->
+    <!-- Meta SEO & Canonical -->
     <meta name="description" content="{{ $description ?? 'Media resmi portal berita dan majalah sekolah digital SMK Pariwisata Triatma Jaya Badung, diterbitkan oleh Ekstrakurikuler Jurnalistik Chitra Vidya dan OSIS TJ STAR.' }}">
+    <link rel="canonical" href="{{ $canonicalUrl ?? url()->current() }}">
+    <link rel="alternate" type="application/rss+xml" title="Feed RSS Berita Chitra Vidya" href="{{ route('rss.feed') }}">
+
+    <!-- Open Graph (WhatsApp / Facebook Preview) -->
+    <meta property="og:site_name" content="{{ \App\Models\SiteSetting::get('site_name', 'Chitra Vidya') }}">
+    <meta property="og:title" content="{{ $ogTitle ?? ($title ?? \App\Models\SiteSetting::get('site_name', 'Chitra Vidya')) }}">
+    <meta property="og:description" content="{{ $ogDescription ?? ($description ?? 'Media resmi portal berita dan majalah sekolah digital SMK Pariwisata Triatma Jaya Badung.') }}">
+    <meta property="og:url" content="{{ $ogUrl ?? url()->current() }}">
+    <meta property="og:type" content="{{ $ogType ?? 'website' }}">
+    <meta property="og:image" content="{{ $ogImage ?? asset('storage/brand/logo-chitravidya.png') }}">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="{{ $twitterCard ?? 'summary_large_image' }}">
+    <meta name="twitter:title" content="{{ $ogTitle ?? ($title ?? \App\Models\SiteSetting::get('site_name', 'Chitra Vidya')) }}">
+    <meta name="twitter:description" content="{{ $ogDescription ?? ($description ?? 'Media resmi portal berita dan majalah sekolah digital SMK Pariwisata Triatma Jaya Badung.') }}">
+    <meta name="twitter:image" content="{{ $ogImage ?? asset('storage/brand/logo-chitravidya.png') }}">
+
+    @stack('structured_data')
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">

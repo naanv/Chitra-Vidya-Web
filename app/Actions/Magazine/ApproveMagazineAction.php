@@ -6,6 +6,7 @@ use App\Enums\ContentStatus;
 use App\Models\Magazine;
 use App\Models\ReviewLog;
 use App\Models\User;
+use App\Notifications\ContentStatusChangedNotification;
 use App\Services\AuditLogger;
 use App\Services\PdfProcessor;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,10 @@ class ApproveMagazineAction
                 ['title' => $magazine->title, 'edition' => $magazine->edition, 'note' => $note],
                 $reviewer
             );
+
+            if ($magazine->user) {
+                $magazine->user->notify(new ContentStatusChangedNotification($magazine, ContentStatus::Published, $note));
+            }
 
             return $magazine;
         });

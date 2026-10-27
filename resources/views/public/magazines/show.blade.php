@@ -1,4 +1,8 @@
-<x-public-layout>
+<x-public-layout 
+    :title="$magazine->title" 
+    :description="$magazine->description"
+    :og-image="$magazine->cover_image ? asset('storage/' . $magazine->cover_image) : asset('storage/brand/logo-chitravidya.png')"
+    og-type="book">
     <div class="py-8 bg-slate-900 text-slate-100 min-h-screen" 
          x-data="{
              pageFlip: null,

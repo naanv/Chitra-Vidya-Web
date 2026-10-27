@@ -6,6 +6,7 @@ use App\Enums\ContentStatus;
 use App\Models\Magazine;
 use App\Models\ReviewLog;
 use App\Models\User;
+use App\Notifications\ContentStatusChangedNotification;
 use App\Services\AuditLogger;
 use App\Services\PdfProcessor;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +56,10 @@ class RejectMagazineAction
                 ['title' => $magazine->title, 'reason' => $reason],
                 $reviewer
             );
+
+            if ($magazine->user) {
+                $magazine->user->notify(new ContentStatusChangedNotification($magazine, ContentStatus::Rejected, $reason));
+            }
 
             return $magazine;
         });

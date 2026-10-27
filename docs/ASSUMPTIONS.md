@@ -56,3 +56,32 @@ PRD bagian 25 mengharuskan nada warna ungu merek diambil langsung dari hasil *co
 5. **Kebijakan Retensi Berkas Media Yatim**:
    - Command Artisan `media:prune-orphans` akan dijadwalkan berjalan harian untuk membersihkan data dan file fisik di `media_files` yang memiliki `article_id = null` dan berumur lebih dari 24 jam.
 
+---
+
+## 4. Asumsi & Keputusan Teknis Fase 5 (Penguatan)
+
+1. **Autentikasi Dua Langkah (2FA TOTP)**:
+   - Sesuai ketentuan PRD Bagian 9, 2FA TOTP wajib diaktifkan bagi pengguna dengan peran `admin`, dan opsional bagi `editor`.
+   - Menggunakan pustaka `pragmarx/google2fa-laravel` dan `bacon/bacon-qr-code` untuk menghasilkan kode QR SVG inline dan kunci rahasia manual tanpa dependensi eksternal pihak ketiga (seperti API Google Chart yang tidak aman).
+   - Pengguna dengan 2FA aktif yang masuk melalui layar login wajib menyelesaikan tantangan 6 digit TOTP atau kode pemulihan darurat sebelum diberikan akses dashboard.
+   - Admin tidak diperkenankan menonaktifkan 2FA mereka sendiri setelah dikonfirmasi.
+2. **Header Keamanan HTTP & Kebijakan Keamanan Konten (CSP)**:
+   - Middleware `SecurityHeaders` diterapkan secara global pada grup rute `web`.
+   - Header yang ditetapkan mencakup:
+     - `X-Frame-Options: SAMEORIGIN` (mencegah clickjacking)
+     - `X-Content-Type-Options: nosniff` (mencegah MIME sniffing)
+     - `Referrer-Policy: strict-origin-when-cross-origin`
+     - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+     - `Content-Security-Policy`: membatasi sumber skrip, gambar, dan gaya hanya ke sumber sah lokal (`'self'`), data URL, dan blob WebP.
+3. **Notifikasi Transaksional (Email & Database)**:
+   - Notifikasi antrean (`ShouldQueue`) dikirimkan secara otomatis:
+     - Saat kiriman diajukan: tim editor dan admin menerima notifikasi kiriman tertunda (`PendingSubmissionNotification`).
+     - Saat status berubah (disetujui, revisi diminta, ditolak): penulis menerima email dan notifikasi dasbor (`ContentStatusChangedNotification`).
+4. **Optimasi Mesin Pencari (SEO) & Feed Sindikasi**:
+   - Rute dinamis `/sitemap.xml` memuat seluruh tautan artikel dan majalah berstatus `published`.
+   - Rute sindikasi `/rss.xml` (dan alias `/feed`) menyediakan umpan RSS 2.0 untuk 20 berita terbaru.
+   - Halaman artikel menyertakan metadata kanonikal, Open Graph, Twitter Cards, dan skema data terstruktur JSON-LD `NewsArticle`.
+5. **Manajemen Pengguna & Pengaturan Situs**:
+   - Hanya Administrator yang dapat mengakses halaman `/dashboard/settings`, `/dashboard/users`, dan `/dashboard/audit-logs`.
+   - Proteksi admin terakhir (`last active admin`) ditegakkan di level Policy dan Action class sehingga admin aktif terakhir tidak dapat menurunkan perannya, dinonaktifkan, atau dihapus.
+

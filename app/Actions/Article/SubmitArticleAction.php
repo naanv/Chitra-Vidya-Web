@@ -3,12 +3,15 @@
 namespace App\Actions\Article;
 
 use App\Enums\ContentStatus;
+use App\Enums\UserRole;
 use App\Models\Article;
 use App\Models\ReviewLog;
 use App\Models\User;
+use App\Notifications\PendingSubmissionNotification;
 use App\Services\AuditLogger;
 use App\Services\HtmlSanitizer;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -82,6 +85,14 @@ class SubmitArticleAction
                 'from' => $fromStatus->value,
                 'to' => ContentStatus::Pending->value,
             ], $author);
+
+            // Notify Editors and Admins of pending submission
+            $editors = User::whereIn('role', [UserRole::Editor, UserRole::Admin])
+                ->where('is_active', true)
+                ->get();
+            if ($editors->isNotEmpty()) {
+                Notification::send($editors, new PendingSubmissionNotification($article, $author));
+            }
 
             return $article;
         });

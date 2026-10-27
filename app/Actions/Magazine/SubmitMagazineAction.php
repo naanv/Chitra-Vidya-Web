@@ -4,15 +4,18 @@ namespace App\Actions\Magazine;
 
 use App\Enums\ContentStatus;
 use App\Enums\ConversionStatus;
+use App\Enums\UserRole;
 use App\Jobs\ConvertPdfToWebpJob;
 use App\Models\Magazine;
 use App\Models\ReviewLog;
 use App\Models\User;
+use App\Notifications\PendingSubmissionNotification;
 use App\Services\AuditLogger;
 use App\Services\ImageProcessor;
 use App\Services\PdfProcessor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -124,6 +127,14 @@ class SubmitMagazineAction
 
             if ($hasNewPdf || $magazine->conversion_status !== ConversionStatus::Done) {
                 ConvertPdfToWebpJob::dispatch($magazine);
+            }
+
+            // Notify editors and admins
+            $editors = User::whereIn('role', [UserRole::Editor, UserRole::Admin])
+                ->where('is_active', true)
+                ->get();
+            if ($editors->isNotEmpty()) {
+                Notification::send($editors, new PendingSubmissionNotification($magazine, $user));
             }
 
             return $magazine;

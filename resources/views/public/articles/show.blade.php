@@ -1,4 +1,36 @@
-<x-public-layout :title="$article->title" :description="$article->excerpt">
+<x-public-layout 
+    :title="$article->title" 
+    :description="$article->excerpt"
+    :og-image="$article->featured_image ? asset('storage/' . $article->featured_image) : asset('storage/brand/logo-chitravidya.png')"
+    og-type="article">
+
+    @push('structured_data')
+    <script type="application/ld+json">
+    {!! json_encode([
+        '@context' => 'https://schema.org',
+        '@type' => 'NewsArticle',
+        'headline' => $article->title,
+        'image' => [
+            $article->featured_image ? asset('storage/' . $article->featured_image) : asset('storage/brand/logo-chitravidya.png'),
+        ],
+        'datePublished' => $article->published_at?->toISOString() ?: $article->created_at->toISOString(),
+        'dateModified' => $article->updated_at?->toISOString(),
+        'author' => [[
+            '@type' => 'Person',
+            'name' => $article->user->name,
+        ]],
+        'publisher' => [
+            '@type' => 'Organization',
+            'name' => \App\Models\SiteSetting::get('site_name', 'Chitra Vidya'),
+            'logo' => [
+                '@type' => 'ImageObject',
+                'url' => asset('storage/brand/logo-chitravidya.png'),
+            ],
+        ],
+        'description' => $article->excerpt,
+    ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+    </script>
+    @endpush
     <article class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
         <!-- Breadcrumbs & Category Badge -->
         <nav class="flex items-center gap-2 text-xs text-slate-500 flex-wrap">

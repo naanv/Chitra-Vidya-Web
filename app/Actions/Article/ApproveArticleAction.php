@@ -6,6 +6,7 @@ use App\Enums\ContentStatus;
 use App\Models\Article;
 use App\Models\ReviewLog;
 use App\Models\User;
+use App\Notifications\ContentStatusChangedNotification;
 use App\Services\AuditLogger;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,10 @@ class ApproveArticleAction
                 'to' => ContentStatus::Published->value,
                 'reviewer' => $reviewer->name,
             ], $reviewer);
+
+            if ($article->user) {
+                $article->user->notify(new ContentStatusChangedNotification($article, ContentStatus::Published, $note));
+            }
 
             return $article;
         });
