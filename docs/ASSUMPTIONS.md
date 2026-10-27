@@ -85,3 +85,19 @@ PRD bagian 25 mengharuskan nada warna ungu merek diambil langsung dari hasil *co
    - Hanya Administrator yang dapat mengakses halaman `/dashboard/settings`, `/dashboard/users`, dan `/dashboard/audit-logs`.
    - Proteksi admin terakhir (`last active admin`) ditegakkan di level Policy dan Action class sehingga admin aktif terakhir tidak dapat menurunkan perannya, dinonaktifkan, atau dihapus.
 
+---
+
+## 5. Asumsi & Keputusan Teknis Fase 6 (Rilis & Dokumentasi Akhir)
+
+1. **Strategi Deployment VPS & Keamanan Server**:
+   - VPS disarankan Ubuntu LTS dengan Nginx, PHP 8.3-FPM, MySQL 8.0, dan supervisor worker untuk memproses antrean `ConvertPdfToWebpJob` serta notifikasi email.
+   - SSL/TLS otomatis dikonfigurasi melalui Let's Encrypt Certbot.
+   - Seluruh perintah optimasi produksi (`config:cache`, `route:cache`, `view:cache`) dan instruksi internal Nginx `X-Accel-Redirect` terdokumentasi lengkap di `README.md`.
+2. **Pencadangan Data (*Backup Strategy*)**:
+   - Script otomatis disediakan di `scripts/backup.sh` mencadangkan database MySQL (terkompresi `.sql.gz`) dan berkas unggahan publik/privat (terkompresi `.tar.gz`) dengan rotasi retensi 14 hari.
+3. **Dokumentasi Pengguna & Serah Terima**:
+   - Panduan Administrator (`docs/ADMIN_GUIDE.md`) mendokumentasikan protokol serah terima kepengurusan tahunan, pergantian kode undangan, pengelolaan periode, dan 2FA TOTP.
+   - Panduan Editor (`docs/EDITOR_GUIDE.md`) mendokumentasikan mekanisme evaluasi antrean review, catatan revisi wajib, dan etika pers sekolah.
+4. **Alur Integrasi Berkelanjutan (CI)**:
+   - Alur kerja GitHub Actions di `.github/workflows/ci.yml` secara otomatis memvalidasi linting Pint, pengujian Pest/PHPUnit, `composer audit`, dan `npm audit`.
+
