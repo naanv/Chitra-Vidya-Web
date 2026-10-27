@@ -29,6 +29,8 @@ class DashboardAccessTest extends TestCase
         $response->assertStatus(200);
         $response->assertSeeText($user->name);
         $response->assertSeeText('Status Kuota Antrean Kontributor');
+        $response->assertSee(route('dashboard.articles.create'));
+        $response->assertSee(route('dashboard.magazines.create'));
     }
 
     public function test_quota_blocks_article_submission_when_limit_reached(): void
