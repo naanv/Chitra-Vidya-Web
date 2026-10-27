@@ -14,15 +14,29 @@
                 </div>
             </div>
 
-            @if($magazine->status->value === 'published')
-                <div>
-                    <a href="{{ route('magazines.show', $magazine->slug) }}" target="_blank"
-                       class="inline-flex items-center gap-2 px-3.5 py-2 bg-purple-100 hover:bg-purple-200 text-purple-900 font-semibold text-xs rounded-lg transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                        Lihat Halaman Publik
-                    </a>
-                </div>
-            @endif
+            <div class="flex items-center gap-2">
+                @if($magazine->pdf_path)
+                    <form action="{{ route('dashboard.magazines.reprocess', $magazine) }}" method="POST">
+                        @csrf
+                        <button type="submit"
+                                onclick="return confirm('Apakah Anda yakin ingin memproses/mengonversi ulang naskah PDF ini ke lembar WebP flipbook?')"
+                                class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg transition border border-slate-300">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                            Konversi Ulang Flipbook
+                        </button>
+                    </form>
+                @endif
+
+                @if($magazine->status->value === 'published')
+                    <div>
+                        <a href="{{ route('magazines.show', $magazine->slug) }}" target="_blank"
+                           class="inline-flex items-center gap-2 px-3.5 py-2 bg-purple-100 hover:bg-purple-200 text-purple-900 font-semibold text-xs rounded-lg transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            Lihat Halaman Publik
+                        </a>
+                    </div>
+                @endif
+            </div>
         </div>
 
         @if(session('status'))

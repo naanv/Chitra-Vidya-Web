@@ -15,6 +15,16 @@ use Illuminate\Validation\ValidationException;
 class PdfProcessor
 {
     /**
+     * Check if poppler-utils (pdftoppm) is installed on the system.
+     */
+    public function isPopplerInstalled(): bool
+    {
+        $pdftoppm = trim(shell_exec('which pdftoppm 2>/dev/null') ?? '');
+
+        return ! empty($pdftoppm);
+    }
+
+    /**
      * Validate PDF magic bytes (%PDF-).
      */
     public function validatePdfMagicBytes(string $filePath): bool
@@ -62,6 +72,19 @@ class PdfProcessor
             // Or regex /Count <num>
             if (preg_match('/\/Count\s+(\d+)/i', $content, $matches)) {
                 return (int) $matches[1];
+            }
+
+            // Fallback for compressed object streams (PDF 1.5+)
+            if (preg_match_all('/stream[\r\n]+(.*?)[\r\n]+endstream/s', $content, $streams)) {
+                foreach ($streams[1] as $stream) {
+                    $decompressed = @gzuncompress($stream);
+                    if (! $decompressed) {
+                        $decompressed = @gzinflate($stream);
+                    }
+                    if ($decompressed && preg_match('/\/Count\s+(\d+)/', $decompressed, $m)) {
+                        return (int) $m[1];
+                    }
+                }
             }
         }
 
@@ -114,6 +137,7 @@ class PdfProcessor
 
         $absolutePdfPath = Storage::disk('private')->path($pdfRelativePath);
         $pagesDir = "magazines/{$magazine->id}/pages";
+        Storage::disk('private')->deleteDirectory($pagesDir);
         Storage::disk('private')->makeDirectory($pagesDir);
         $absolutePagesDir = Storage::disk('private')->path($pagesDir);
 
@@ -150,16 +174,36 @@ class PdfProcessor
             }
         }
 
-        // If pdftoppm was unavailable or yielded 0 pages (e.g. CI / testing env), generate stub WebP/PNG pages
+        // If pdftoppm was unavailable or yielded 0 pages:
         if (empty($pagePaths)) {
             $count = $magazine->page_count ?: $this->getPageCount($absolutePdfPath);
-            $stubWebp = base64_decode('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=='); // 1x1 valid webp
 
-            for ($i = 1; $i <= $count; $i++) {
-                $pagePath = "{$pagesDir}/page-{$i}.webp";
-                Storage::disk('private')->put($pagePath, $stubWebp);
-                $pagePaths[] = $pagePath;
+            // In automated testing environment, generate stub WebP pages so tests pass cleanly
+            if (app()->environment('testing')) {
+                $stubWebp = base64_decode('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=='); // 1x1 valid webp
+
+                for ($i = 1; $i <= $count; $i++) {
+                    $pagePath = "{$pagesDir}/page-{$i}.webp";
+                    Storage::disk('private')->put($pagePath, $stubWebp);
+                    $pagePaths[] = $pagePath;
+                }
+
+                $magazine->update([
+                    'page_count' => count($pagePaths),
+                    'conversion_status' => ConversionStatus::Done,
+                ]);
+
+                return $pagePaths;
             }
+
+            // In local/production, mark as failed if pdftoppm is missing
+            Log::warning('Poppler (pdftoppm) is not installed or failed to convert PDF for magazine: '.$magazine->title);
+            $magazine->update([
+                'page_count' => $count,
+                'conversion_status' => ConversionStatus::Failed,
+            ]);
+
+            return [];
         }
 
         $pageCount = count($pagePaths);
@@ -193,6 +237,7 @@ class PdfProcessor
             return;
         }
 
+        Storage::disk('public')->deleteDirectory($publicPagesDir);
         Storage::disk('public')->makeDirectory($publicPagesDir);
 
         $files = Storage::disk('private')->files($privatePagesDir);

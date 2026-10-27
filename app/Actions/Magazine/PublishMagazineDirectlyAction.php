@@ -98,9 +98,13 @@ class PublishMagazineDirectlyAction
             // Convert and publish pages
             if ($hasNewPdf || $magazine->conversion_status !== ConversionStatus::Done) {
                 // Synchronous convert if publishing directly or dispatch job
-                $this->pdfProcessor->convert($magazine);
+                $pages = $this->pdfProcessor->convert($magazine);
+                if (! empty($pages)) {
+                    $this->pdfProcessor->publishPages($magazine);
+                }
+            } else {
+                $this->pdfProcessor->publishPages($magazine);
             }
-            $this->pdfProcessor->publishPages($magazine);
 
             // Record review log
             ReviewLog::create([

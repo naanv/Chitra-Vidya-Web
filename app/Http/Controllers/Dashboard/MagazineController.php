@@ -13,6 +13,7 @@ use App\Http\Requests\Magazine\StoreMagazineRequest;
 use App\Http\Requests\Magazine\UpdateMagazineRequest;
 use App\Models\Category;
 use App\Models\Magazine;
+use App\Services\PdfProcessor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -189,5 +190,33 @@ class MagazineController extends Controller
             'Content-Type' => 'image/webp',
             'Cache-Control' => 'private, max-age=3600',
         ]);
+    }
+
+    /**
+     * Reprocess PDF to WebP flipbook pages manually.
+     */
+    public function reprocess(Magazine $magazine, PdfProcessor $pdfProcessor): RedirectResponse
+    {
+        $this->authorize('update', $magazine);
+
+        if (empty($magazine->pdf_path)) {
+            return back()->with('error', 'Berkas PDF majalah belum diunggah.');
+        }
+
+        if (! $pdfProcessor->isPopplerInstalled()) {
+            return back()->with('error', 'Utilitas poppler-utils (pdftoppm) belum terpasang di server. Silakan pasang paket melalui terminal: sudo apt update && sudo apt install -y poppler-utils');
+        }
+
+        $pages = $pdfProcessor->convert($magazine);
+
+        if ($magazine->status->value === 'published') {
+            $pdfProcessor->publishPages($magazine);
+        }
+
+        if (empty($pages)) {
+            return back()->with('error', 'Gagal mengonversi berkas PDF majalah. Silakan periksa kembali berkas naskah.');
+        }
+
+        return back()->with('status', "Berhasil mengonversi ulang {$magazine->page_count} lembar halaman flipbook.");
     }
 }

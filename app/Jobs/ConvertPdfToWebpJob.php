@@ -20,10 +20,10 @@ class ConvertPdfToWebpJob implements ShouldQueue
      */
     public function handle(PdfProcessor $pdfProcessor): void
     {
-        $pdfProcessor->convert($this->magazine);
+        $pages = $pdfProcessor->convert($this->magazine);
 
         // If the magazine was already published directly, ensure public pages are copied
-        if ($this->magazine->status->value === 'published') {
+        if (! empty($pages) && $this->magazine->status->value === 'published') {
             $pdfProcessor->publishPages($this->magazine);
         }
     }

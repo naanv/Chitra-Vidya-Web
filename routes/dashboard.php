@@ -24,6 +24,7 @@ Route::middleware(['auth', 'two-factor'])->group(function () {
     // Manajemen Majalah
     Route::resource('magazines', MagazineController::class);
     Route::post('/magazines/{magazine}/retract', [MagazineController::class, 'retract'])->name('magazines.retract');
+    Route::post('/magazines/{magazine}/reprocess', [MagazineController::class, 'reprocess'])->name('magazines.reprocess');
     Route::get('/magazines/{magazine}/page/{page}', [MagazineController::class, 'previewPage'])->name('magazines.preview-page');
 
     // Endpoint Upload Media untuk Tiptap Editor
