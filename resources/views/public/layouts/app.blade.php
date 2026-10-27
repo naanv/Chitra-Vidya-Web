@@ -45,7 +45,7 @@
                     <a href="{{ route('articles.index') }}" class="hover:text-purple-700 transition {{ request()->routeIs('articles.*') ? 'text-purple-700' : '' }}">
                         Berita
                     </a>
-                    <a href="{{ route('home') }}#majalah" class="hover:text-purple-700 transition">
+                    <a href="{{ route('magazines.index') }}" class="hover:text-purple-700 transition {{ request()->routeIs('magazines.*') ? 'text-purple-700' : '' }}">
                         Majalah
                     </a>
                     <a href="{{ route('home') }}#tentang" class="hover:text-purple-700 transition">
@@ -86,7 +86,7 @@
         <div x-show="mobileMenuOpen" x-transition class="md:hidden border-b border-slate-200 bg-white px-4 pt-2 pb-6 space-y-3" style="display: none;">
             <a href="{{ route('home') }}" class="block text-sm font-semibold text-slate-800 py-1.5">Beranda</a>
             <a href="{{ route('articles.index') }}" class="block text-sm font-semibold text-slate-800 py-1.5">Berita</a>
-            <a href="{{ route('home') }}#majalah" class="block text-sm font-semibold text-slate-800 py-1.5">Majalah</a>
+            <a href="{{ route('magazines.index') }}" class="block text-sm font-semibold text-slate-800 py-1.5">Majalah</a>
             <a href="{{ route('home') }}#tentang" class="block text-sm font-semibold text-slate-800 py-1.5">Tentang Kami</a>
             <div class="pt-4 border-t flex flex-col gap-2">
                 @auth
@@ -160,3 +160,4 @@
     </footer>
 </body>
 </html>
+

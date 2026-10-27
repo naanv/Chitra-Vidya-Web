@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Dashboard\ArticleController;
 use App\Http\Controllers\Dashboard\CategoryController;
+use App\Http\Controllers\Dashboard\MagazineController;
 use App\Http\Controllers\Dashboard\MediaController;
 use App\Http\Controllers\Dashboard\ReviewQueueController;
 use App\Http\Controllers\Dashboard\StyleguideController;
@@ -14,6 +15,11 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('articles', ArticleController::class);
     Route::post('/articles/{article}/retract', [ArticleController::class, 'retract'])->name('articles.retract');
 
+    // Manajemen Majalah
+    Route::resource('magazines', MagazineController::class);
+    Route::post('/magazines/{magazine}/retract', [MagazineController::class, 'retract'])->name('magazines.retract');
+    Route::get('/magazines/{magazine}/page/{page}', [MagazineController::class, 'previewPage'])->name('magazines.preview-page');
+
     // Endpoint Upload Media untuk Tiptap Editor
     Route::post('/media/upload', [MediaController::class, 'upload'])->name('media.upload');
 
@@ -22,6 +28,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/', [ReviewQueueController::class, 'index'])->name('index');
         Route::get('/articles/{article}', [ReviewQueueController::class, 'showArticle'])->name('article');
         Route::post('/articles/{article}', [ReviewQueueController::class, 'reviewArticle'])->name('article.submit');
+        Route::get('/magazines/{magazine}', [ReviewQueueController::class, 'showMagazine'])->name('magazine');
+        Route::post('/magazines/{magazine}', [ReviewQueueController::class, 'reviewMagazine'])->name('magazine.submit');
     });
 
     // Manajemen Kategori (Editor & Admin)

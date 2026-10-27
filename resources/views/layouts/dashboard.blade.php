@@ -67,16 +67,16 @@
                     <div class="pt-4 pb-1 px-3 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
                         Konten Saya
                     </div>
-                    <a href="{{ route('dashboard') }}" 
-                       class="flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <a href="{{ route('dashboard.articles.index') }}" 
+                       class="flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium {{ request()->routeIs('dashboard.articles.*') ? 'bg-purple-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                         <span class="flex items-center gap-3">
                             <svg class="w-5 h-5 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
                             Berita
                         </span>
                         <span class="text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-400">{{ auth()->user()->articles()->count() }}</span>
                     </a>
-                    <a href="{{ route('dashboard') }}" 
-                       class="flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <a href="{{ route('dashboard.magazines.index') }}" 
+                       class="flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium {{ request()->routeIs('dashboard.magazines.*') ? 'bg-purple-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                         <span class="flex items-center gap-3">
                             <svg class="w-5 h-5 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
                             Majalah Digital
@@ -89,8 +89,8 @@
                         <div class="pt-4 pb-1 px-3 text-[11px] font-bold tracking-wider text-purple-400 uppercase">
                             Redaksi
                         </div>
-                        <a href="{{ route('dashboard') }}" 
-                           class="flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+                        <a href="{{ route('dashboard.review.index') }}" 
+                           class="flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium {{ request()->routeIs('dashboard.review.*') ? 'bg-purple-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                             <span class="flex items-center gap-3">
                                 <svg class="w-5 h-5 opacity-75 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
                                 Antrean Review
@@ -102,8 +102,8 @@
                                 <span class="text-xs font-bold bg-amber-500 text-slate-900 px-2 py-0.5 rounded-full">{{ $totalPending }}</span>
                             @endif
                         </a>
-                        <a href="{{ route('dashboard') }}" 
-                           class="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+                        <a href="{{ route('dashboard.categories.index') }}" 
+                           class="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium {{ request()->routeIs('dashboard.categories.*') ? 'bg-purple-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                             <svg class="w-5 h-5 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
                             Kategori
                         </a>
