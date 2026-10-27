@@ -180,6 +180,12 @@ class MagazineController extends Controller
         $this->authorize('view', $magazine);
 
         $relativePath = "magazines/{$magazine->id}/pages/page-{$page}.webp";
+        $mime = 'image/webp';
+        if (! Storage::disk('private')->exists($relativePath)) {
+            $relativePath = "magazines/{$magazine->id}/pages/page-{$page}.jpg";
+            $mime = 'image/jpeg';
+        }
+
         if (! Storage::disk('private')->exists($relativePath)) {
             abort(404, 'Halaman majalah tidak ditemukan.');
         }
@@ -187,7 +193,7 @@ class MagazineController extends Controller
         $fullPath = Storage::disk('private')->path($relativePath);
 
         return response()->file($fullPath, [
-            'Content-Type' => 'image/webp',
+            'Content-Type' => $mime,
             'Cache-Control' => 'private, max-age=3600',
         ]);
     }

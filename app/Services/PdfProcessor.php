@@ -145,11 +145,17 @@ class PdfProcessor
         $pagePaths = [];
 
         if (! empty($pdftoppm)) {
-            // Run pdftoppm -webp -r 150 <input.pdf> <output-prefix>
+            // Check if pdftoppm supports -webp (Alpine Poppler supports it, Ubuntu Poppler uses -jpeg)
+            $help = shell_exec('pdftoppm -help 2>&1') ?? '';
+            $supportsWebp = str_contains($help, '-webp');
+
+            $formatFlag = $supportsWebp ? '-webp' : '-jpeg';
+            $ext = $supportsWebp ? 'webp' : 'jpg';
+
             $outputPrefix = $absolutePagesDir.'/page';
             $result = Process::timeout(300)->run([
                 'pdftoppm',
-                '-webp',
+                $formatFlag,
                 '-r',
                 '150',
                 $absolutePdfPath,
@@ -157,16 +163,30 @@ class PdfProcessor
             ]);
 
             if ($result->successful()) {
-                // Collect converted files
-                $files = glob($absolutePagesDir.'/page-*.webp');
+                $cwebp = trim(shell_exec('which cwebp 2>/dev/null') ?? '');
+                $files = glob($absolutePagesDir.'/page-*.'.$ext);
                 natsort($files);
                 $index = 1;
                 foreach ($files as $file) {
-                    $newName = sprintf('%s/page-%d.webp', $absolutePagesDir, $index);
-                    if ($file !== $newName) {
-                        @rename($file, $newName);
+                    $targetPath = sprintf('%s/page-%d.%s', $absolutePagesDir, $index, $ext);
+                    if ($file !== $targetPath) {
+                        @rename($file, $targetPath);
                     }
-                    $pagePaths[] = sprintf('%s/page-%d.webp', $pagesDir, $index);
+
+                    // If cwebp is available and format was jpg, convert to real WebP
+                    if (! empty($cwebp) && $ext === 'jpg') {
+                        $webpTarget = sprintf('%s/page-%d.webp', $absolutePagesDir, $index);
+                        Process::run(['cwebp', '-q', '85', $targetPath, '-o', $webpTarget]);
+                        if (file_exists($webpTarget)) {
+                            @unlink($targetPath);
+                            $pagePaths[] = sprintf('%s/page-%d.webp', $pagesDir, $index);
+                            $index++;
+
+                            continue;
+                        }
+                    }
+
+                    $pagePaths[] = sprintf('%s/page-%d.%s', $pagesDir, $index, $ext);
                     $index++;
                 }
             } else {
@@ -214,8 +234,10 @@ class PdfProcessor
 
         // If no cover image exists, use page 1 as cover
         if (empty($magazine->cover_image) && ! empty($pagePaths)) {
-            $coverRelative = "magazines/covers/{$magazine->slug}-cover.webp";
-            $firstPageBytes = Storage::disk('private')->get($pagePaths[0]);
+            $firstPage = $pagePaths[0];
+            $coverExt = pathinfo($firstPage, PATHINFO_EXTENSION) ?: 'webp';
+            $coverRelative = "magazines/covers/{$magazine->slug}-cover.{$coverExt}";
+            $firstPageBytes = Storage::disk('private')->get($firstPage);
             Storage::disk('public')->put($coverRelative, $firstPageBytes);
             $updates['cover_image'] = $coverRelative;
         }
@@ -276,7 +298,12 @@ class PdfProcessor
 
         for ($i = 1; $i <= $count; $i++) {
             if ($isPublished) {
-                $urls[] = asset("storage/magazines/{$magazine->slug}/pages/page-{$i}.webp");
+                $ext = 'webp';
+                if (! file_exists(public_path("storage/magazines/{$magazine->slug}/pages/page-{$i}.webp")) &&
+                    file_exists(public_path("storage/magazines/{$magazine->slug}/pages/page-{$i}.jpg"))) {
+                    $ext = 'jpg';
+                }
+                $urls[] = asset("storage/magazines/{$magazine->slug}/pages/page-{$i}.{$ext}");
             } else {
                 $urls[] = route('dashboard.magazines.preview-page', [
                     'magazine' => $magazine->id,
