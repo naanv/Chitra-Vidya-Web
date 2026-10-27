@@ -1,6 +1,16 @@
 #!/usr/bin/env php
 <?php
 
+// Ensure PHP CLI and artisan serve allow up to 64MB uploads for magazines
+$customIniDir = __DIR__.'/.php_ini';
+if (is_dir($customIniDir)) {
+    $existing = getenv('PHP_INI_SCAN_DIR');
+    $scanDirVal = ($existing ? $existing.':' : ':').$customIniDir;
+    putenv('PHP_INI_SCAN_DIR='.$scanDirVal);
+    $_ENV['PHP_INI_SCAN_DIR'] = $scanDirVal;
+    $_SERVER['PHP_INI_SCAN_DIR'] = $scanDirVal;
+}
+
 use Illuminate\Foundation\Application;
 use Symfony\Component\Console\Input\ArgvInput;
 
