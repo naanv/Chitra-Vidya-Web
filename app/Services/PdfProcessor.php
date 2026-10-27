@@ -303,7 +303,7 @@ class PdfProcessor
                     file_exists(public_path("storage/magazines/{$magazine->slug}/pages/page-{$i}.jpg"))) {
                     $ext = 'jpg';
                 }
-                $urls[] = asset("storage/magazines/{$magazine->slug}/pages/page-{$i}.{$ext}");
+                $urls[] = "/storage/magazines/{$magazine->slug}/pages/page-{$i}.{$ext}";
             } else {
                 $urls[] = route('dashboard.magazines.preview-page', [
                     'magazine' => $magazine->id,

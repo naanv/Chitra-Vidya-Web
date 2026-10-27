@@ -34,6 +34,8 @@
 
     <!-- Scripts & Styles -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    @stack('styles')
 </head>
 <body class="min-h-full flex flex-col font-sans text-slate-800 antialiased bg-white" x-data="{ mobileMenuOpen: false }">
     <!-- Main Public Header -->
@@ -176,6 +178,7 @@
             </div>
         </div>
     </footer>
+    @stack('scripts')
 </body>
 </html>
 
