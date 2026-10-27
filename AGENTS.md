@@ -74,3 +74,4 @@ php artisan migrate:fresh --seed
 # Build frontend
 npm run build
 ```
+

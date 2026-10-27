@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Services;
+
+use HTMLPurifier;
+use HTMLPurifier_Config;
+
+class HtmlSanitizer
+{
+    protected HTMLPurifier $purifier;
+
+    public function __construct()
+    {
+        $config = HTMLPurifier_Config::createDefault();
+
+        // Security & basic configuration
+        $config->set('Core.Encoding', 'UTF-8');
+        $config->set('HTML.Doctype', 'HTML 4.01 Transitional');
+
+        // Allowlist tags and attributes
+        $config->set('HTML.Allowed', 'p,b,strong,i,em,u,s,strike,h2,h3,h4,h5,h6,ul,ol,li,blockquote,hr,br,a[href|title|target|rel],img[src|alt|title|width|height|class],table[class],thead,tbody,tr,th[colspan|rowspan],td[colspan|rowspan],code,pre');
+
+        // URL schemes & attributes
+        $config->set('URI.AllowedSchemes', ['http' => true, 'https' => true, 'mailto' => true]);
+        $config->set('HTML.TargetBlank', true);
+        $config->set('Attr.AllowedFrameTargets', ['_blank']);
+        $config->set('AutoFormat.RemoveEmpty', false);
+
+        // Cache configuration
+        $cachePath = storage_path('framework/cache/htmlpurifier');
+        if (! is_dir($cachePath)) {
+            @mkdir($cachePath, 0755, true);
+        }
+        $config->set('Cache.SerializerPath', $cachePath);
+
+        $this->purifier = new HTMLPurifier($config);
+    }
+
+    /**
+     * Clean and sanitize untrusted HTML string.
+     */
+    public function clean(?string $dirtyHtml): string
+    {
+        if (empty($dirtyHtml)) {
+            return '';
+        }
+
+        return $this->purifier->purify($dirtyHtml);
+    }
+}

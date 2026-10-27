@@ -1,19 +1,29 @@
 <?php
 
-use App\Models\SiteSetting;
+use App\Http\Controllers\Dashboard\DashboardController;
+use App\Http\Controllers\Public\ArticleController;
+use App\Http\Controllers\Public\HomeController;
 use Illuminate\Support\Facades\Route;
 
-// Rute Publik (Akan dikembangkan penuh di Fase 2 - 4)
-Route::get('/', function () {
-    $siteName = SiteSetting::get('site_name', 'Chitra Vidya');
-    $schoolName = SiteSetting::get('school_name', 'SMK Pariwisata Triatma Jaya Badung');
-    $publisherName = SiteSetting::get('publisher_name', 'Ekstrakurikuler Jurnalistik dan OSIS TJ STAR');
+// Rute Publik Berita & Beranda
+Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/berita', [ArticleController::class, 'index'])->name('articles.index');
+Route::get('/berita/{slug}', [ArticleController::class, 'show'])->name('articles.show');
 
-    return view('welcome', compact('siteName', 'schoolName', 'publisherName'));
-})->name('home');
+// Alias route('dashboard')
+Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('auth')->name('dashboard');
+
+// Profil Akun
+use App\Http\Controllers\ProfileController;
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
 
 // Rute Dashboard Pengelolaan (Dipisah ke routes/dashboard.php)
-require __DIR__.'/dashboard.php';
+Route::prefix('dashboard')->name('dashboard.')->group(base_path('routes/dashboard.php'));
 
 // Rute Autentikasi
 require __DIR__.'/auth.php';

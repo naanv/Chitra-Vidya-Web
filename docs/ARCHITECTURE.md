@@ -58,3 +58,4 @@ Dokumen arsitektur tingkat tinggi yang merangkum alur permintaan (*request flow*
 
 - Setiap mutasi status karya (`articles`, `magazines`) dicatat di tabel polimorfik `review_logs` melalui `app/Actions`.
 - Setiap aksi sensitif (perubahan role, pengaturan situs, deaktivasi pengguna) dicatat di tabel `audit_logs` melalui `app/Services/AuditLogger.php`.
+

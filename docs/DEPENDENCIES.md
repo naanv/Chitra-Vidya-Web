@@ -10,6 +10,7 @@ Semua pustaka pihak ketiga yang digunakan dalam proyek ini wajib memiliki lisens
 |---|---|---|---|
 | `laravel/framework` | ^12.0 | MIT | Kerangka kerja utama backend aplikasi, auth, query builder, queue, dsb. |
 | `laravel/breeze` | ^2.4 | MIT | Scaffolding autentikasi standar (login, registrasi, reset password, email verification). |
+| `ezyang/htmlpurifier` | ^4.19 | LGPL-2.1-or-later | Sanitasi HTML server-side dengan allowlist ketat untuk mencegah serangan XSS. |
 | `laravel/tinker` | ^2.10 | MIT | REPL konsol interaktif untuk debugging Laravel. |
 | `phpunit/phpunit` | ^11.5 | BSD-3-Clause | Framework unit & feature testing otomatis. |
 | `laravel/pint` | ^1.24 | MIT | Code style linter otomatis berbasis standar Laravel. |
@@ -39,3 +40,4 @@ Semua pustaka pihak ketiga yang digunakan dalam proyek ini wajib memiliki lisens
 | `Poppler (pdfinfo, pdftoppm)` | GPL v2 / GPL v3 | Inspeksi jumlah lembar PDF dan ekstraksi halaman PDF menjadi gambar WebP. |
 | `libwebp` | BSD-3-Clause | Pustaka kompresi dan encoding gambar WebP efisien. |
 | `Nginx (Alpine)` | 2-clause BSD-like | Reverse proxy & web server dengan dukungan modul `X-Accel-Redirect`. |
+

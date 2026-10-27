@@ -66,3 +66,4 @@ networks:
 volumes:
   db_data:
     driver: local
+
