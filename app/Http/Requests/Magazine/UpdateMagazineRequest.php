@@ -35,7 +35,7 @@ class UpdateMagazineRequest extends FormRequest
                 'description' => ['nullable', 'string'],
                 'credit' => ['nullable', 'string', 'max:255'],
                 'allow_download' => ['nullable', 'boolean'],
-                'cover_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:3072'],
+                'cover_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
                 'pdf_file' => ['nullable', 'file', 'mimes:pdf', 'max:51200'],
             ];
         }
@@ -55,7 +55,7 @@ class UpdateMagazineRequest extends FormRequest
             'credit' => ['nullable', 'string', 'max:255'],
             'allow_download' => ['nullable', 'boolean'],
             'originality_confirmed' => $magazine?->originality_confirmed_at ? ['nullable'] : ['required', 'accepted'],
-            'cover_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:3072'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
             'pdf_file' => $hasExistingPdf ? ['nullable', 'file', 'mimes:pdf', 'max:51200'] : ['required', 'file', 'mimes:pdf', 'max:51200'],
         ];
     }

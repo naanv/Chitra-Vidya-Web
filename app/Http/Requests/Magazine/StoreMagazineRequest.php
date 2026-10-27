@@ -33,7 +33,7 @@ class StoreMagazineRequest extends FormRequest
                 'description' => ['nullable', 'string'],
                 'credit' => ['nullable', 'string', 'max:255'],
                 'allow_download' => ['nullable', 'boolean'],
-                'cover_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:3072'],
+                'cover_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
                 'pdf_file' => ['nullable', 'file', 'mimes:pdf', 'max:51200'],
             ];
         }
@@ -53,7 +53,7 @@ class StoreMagazineRequest extends FormRequest
             'credit' => ['nullable', 'string', 'max:255'],
             'allow_download' => ['nullable', 'boolean'],
             'originality_confirmed' => ['required', 'accepted'],
-            'cover_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:3072'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
             'pdf_file' => ['required', 'file', 'mimes:pdf', 'max:51200'],
         ];
     }
