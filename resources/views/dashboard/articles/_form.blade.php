@@ -42,111 +42,114 @@
             </div>
 
             <!-- Isi Berita / Body (Rich Text Visual WYSIWYG + HTML Sanitized) -->
-            <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
-                <div class="flex items-center justify-between mb-2">
-                    <x-input-label for="body" value="Isi Berita Lengkap *" class="font-bold text-slate-800" />
-                    <div class="flex items-center gap-2">
-                        <span class="text-[11px] text-slate-400">Dibersihkan otomatis dengan HTMLPurifier</span>
-                        <div class="inline-flex rounded-md shadow-sm border border-slate-200 bg-slate-50 p-0.5">
-                            <button type="button" @click="toggleMode('visual')" 
-                                    :class="mode === 'visual' ? 'bg-purple-700 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                                    class="px-2 py-1 text-xs rounded transition flex items-center gap-1">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                Visual (Word)
-                            </button>
-                            <button type="button" @click="toggleMode('code')" 
-                                    :class="mode === 'code' ? 'bg-purple-700 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                                    class="px-2 py-1 text-xs rounded transition flex items-center gap-1">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
-                                Kode HTML
-                            </button>
+            <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm relative">
+                <!-- Sticky Header & Toolbar Wrapper (Terkunci saat teks discroll) -->
+                <div class="sticky top-0 z-30 bg-white pt-1 pb-1 -mx-5 px-5 border-b border-slate-100 shadow-xs">
+                    <div class="flex items-center justify-between mb-2">
+                        <x-input-label for="body" value="Isi Berita Lengkap *" class="font-bold text-slate-800" />
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-slate-400">Dibersihkan otomatis dengan HTMLPurifier</span>
+                            <div class="inline-flex rounded-md shadow-sm border border-slate-200 bg-slate-50 p-0.5">
+                                <button type="button" @click="toggleMode('visual')" 
+                                        :class="mode === 'visual' ? 'bg-purple-700 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                        class="px-2 py-1 text-xs rounded transition flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    Visual (Word)
+                                </button>
+                                <button type="button" @click="toggleMode('code')" 
+                                        :class="mode === 'code' ? 'bg-purple-700 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                        class="px-2 py-1 text-xs rounded transition flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                                    Kode HTML
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Formatting Toolbar -->
-                <div class="flex items-center gap-1 p-2 bg-slate-50 border border-slate-200 rounded-t-md border-b-0 flex-wrap">
-                    <button type="button" @click="formatDoc('bold')" class="px-2 py-1 text-xs font-bold bg-white border border-slate-200 rounded hover:bg-slate-100" title="Tebal (Ctrl+B)">B</button>
-                    <button type="button" @click="formatDoc('italic')" class="px-2 py-1 text-xs italic bg-white border border-slate-200 rounded hover:bg-slate-100" title="Miring (Ctrl+I)">I</button>
-                    <button type="button" @click="formatDoc('underline')" class="px-2 py-1 text-xs underline bg-white border border-slate-200 rounded hover:bg-slate-100" title="Garis Bawah (Ctrl+U)">U</button>
-                    <span class="h-4 w-px bg-slate-300 mx-1"></span>
-                    <button type="button" @click="formatDoc('formatBlock', '<h2>')" class="px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded hover:bg-slate-100" title="Judul Bagian H2">H2</button>
-                    <button type="button" @click="formatDoc('formatBlock', '<h3>')" class="px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded hover:bg-slate-100" title="Sub-Judul H3">H3</button>
-                    <button type="button" @click="formatDoc('formatBlock', '<blockquote>')" class="px-2 py-1 text-xs bg-white border border-slate-200 rounded hover:bg-slate-100" title="Kutipan">Kutipan</button>
-                    <button type="button" @click="formatDoc('insertUnorderedList')" class="px-2 py-1 text-xs bg-white border border-slate-200 rounded hover:bg-slate-100" title="Daftar Poin">Daftar Poin</button>
-                    <span class="h-4 w-px bg-slate-300 mx-1"></span>
-                    <label class="px-2.5 py-1 text-xs bg-purple-50 border border-purple-300 rounded hover:bg-purple-100 cursor-pointer text-purple-700 font-semibold flex items-center gap-1 transition">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                        <span>+ Sisipkan Foto Inline</span>
-                        <input type="file" @change="uploadInlineImage($event)" accept="image/*" class="hidden">
-                    </label>
-                    <span x-show="uploading" class="text-xs text-purple-600 animate-pulse ml-2 font-medium">Mengunggah gambar...</span>
-                </div>
-
-                <!-- Floating Toolbar Pengaturan Gambar (Muncul saat foto diklik) -->
-                <div x-show="selectedImage" 
-                     x-cloak
-                     class="flex items-center gap-2 p-2.5 bg-purple-900 text-white rounded-none border-x border-purple-950 flex-wrap text-xs shadow-md">
-                    <span class="font-bold flex items-center gap-1 text-amber-300">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                        Ubah Ukuran Foto:
-                    </span>
-
-                    <!-- Tombol Perkecil & Perbesar Presisi -->
-                    <button type="button" @click="resizeSelectedImage(-10)" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded font-bold border border-white/20 flex items-center gap-1" title="Perkecil 10%">
-                        <span>➖ Perkecil</span>
-                    </button>
-                    <button type="button" @click="resizeSelectedImage(10)" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded font-bold border border-white/20 flex items-center gap-1" title="Perbesar 10%">
-                        <span>➕ Perbesar</span>
-                    </button>
-
-                    <!-- Preset Ukuran Cepat -->
-                    <div class="inline-flex rounded border border-white/20 overflow-hidden">
-                        <button type="button" @click="setImageWidth('25%')" :class="currentImageWidth === '25%' ? 'bg-amber-400 text-slate-900 font-bold' : 'hover:bg-white/10 text-white'" class="px-2 py-1 text-[11px] border-r border-white/20">25%</button>
-                        <button type="button" @click="setImageWidth('50%')" :class="currentImageWidth === '50%' ? 'bg-amber-400 text-slate-900 font-bold' : 'hover:bg-white/10 text-white'" class="px-2 py-1 text-[11px] border-r border-white/20">50%</button>
-                        <button type="button" @click="setImageWidth('75%')" :class="currentImageWidth === '75%' ? 'bg-amber-400 text-slate-900 font-bold' : 'hover:bg-white/10 text-white'" class="px-2 py-1 text-[11px] border-r border-white/20">75%</button>
-                        <button type="button" @click="setImageWidth('100%')" :class="currentImageWidth === '100%' ? 'bg-amber-400 text-slate-900 font-bold' : 'hover:bg-white/10 text-white'" class="px-2 py-1 text-[11px]">100%</button>
+                    <!-- Formatting Toolbar -->
+                    <div class="flex items-center gap-1 p-2 bg-slate-50 border border-slate-200 rounded-t-md border-b-0 flex-wrap">
+                        <button type="button" @click="formatDoc('bold')" class="px-2 py-1 text-xs font-bold bg-white border border-slate-200 rounded hover:bg-slate-100" title="Tebal (Ctrl+B)">B</button>
+                        <button type="button" @click="formatDoc('italic')" class="px-2 py-1 text-xs italic bg-white border border-slate-200 rounded hover:bg-slate-100" title="Miring (Ctrl+I)">I</button>
+                        <button type="button" @click="formatDoc('underline')" class="px-2 py-1 text-xs underline bg-white border border-slate-200 rounded hover:bg-slate-100" title="Garis Bawah (Ctrl+U)">U</button>
+                        <span class="h-4 w-px bg-slate-300 mx-1"></span>
+                        <button type="button" @click="formatDoc('formatBlock', '<h2>')" class="px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded hover:bg-slate-100" title="Judul Bagian H2">H2</button>
+                        <button type="button" @click="formatDoc('formatBlock', '<h3>')" class="px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded hover:bg-slate-100" title="Sub-Judul H3">H3</button>
+                        <button type="button" @click="formatDoc('formatBlock', '<blockquote>')" class="px-2 py-1 text-xs bg-white border border-slate-200 rounded hover:bg-slate-100" title="Kutipan">Kutipan</button>
+                        <button type="button" @click="formatDoc('insertUnorderedList')" class="px-2 py-1 text-xs bg-white border border-slate-200 rounded hover:bg-slate-100" title="Daftar Poin">Daftar Poin</button>
+                        <span class="h-4 w-px bg-slate-300 mx-1"></span>
+                        <label class="px-2.5 py-1 text-xs bg-purple-50 border border-purple-300 rounded hover:bg-purple-100 cursor-pointer text-purple-700 font-semibold flex items-center gap-1 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            <span>+ Sisipkan Foto Inline</span>
+                            <input type="file" @change="uploadInlineImage($event)" accept="image/*" class="hidden">
+                        </label>
+                        <span x-show="uploading" class="text-xs text-purple-600 animate-pulse ml-2 font-medium">Mengunggah gambar...</span>
                     </div>
 
-                    <!-- Slider Persentase Bebas (Seperti di Word) -->
-                    <div class="flex items-center gap-1.5 bg-white/10 px-2 py-1 rounded border border-white/20">
-                        <span class="text-[11px] text-purple-200">Geser:</span>
-                        <input type="range" min="15" max="100" step="5" 
-                               :value="parseInt(currentImageWidth) || 100" 
-                               @input="setImageWidth($event.target.value + '%')" 
-                               class="w-20 sm:w-28 accent-amber-400 cursor-pointer">
-                        <span class="text-[11px] font-mono font-bold text-amber-300 w-10 text-right" x-text="currentImageWidth || '100%'"></span>
+                    <!-- Floating Toolbar Pengaturan Gambar (Muncul saat foto diklik) -->
+                    <div x-show="selectedImage" 
+                         x-cloak
+                         class="flex items-center gap-2 p-2.5 bg-purple-900 text-white rounded-none border-x border-purple-950 flex-wrap text-xs shadow-md">
+                        <span class="font-bold flex items-center gap-1 text-amber-300">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            Ubah Ukuran Foto:
+                        </span>
+
+                        <!-- Tombol Perkecil & Perbesar Presisi -->
+                        <button type="button" @click="resizeSelectedImage(-10)" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded font-bold border border-white/20 flex items-center gap-1" title="Perkecil 10%">
+                            <span>➖ Perkecil</span>
+                        </button>
+                        <button type="button" @click="resizeSelectedImage(10)" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded font-bold border border-white/20 flex items-center gap-1" title="Perbesar 10%">
+                            <span>➕ Perbesar</span>
+                        </button>
+
+                        <!-- Preset Ukuran Cepat -->
+                        <div class="inline-flex rounded border border-white/20 overflow-hidden">
+                            <button type="button" @click="setImageWidth('25%')" :class="currentImageWidth === '25%' ? 'bg-amber-400 text-slate-900 font-bold' : 'hover:bg-white/10 text-white'" class="px-2 py-1 text-[11px] border-r border-white/20">25%</button>
+                            <button type="button" @click="setImageWidth('50%')" :class="currentImageWidth === '50%' ? 'bg-amber-400 text-slate-900 font-bold' : 'hover:bg-white/10 text-white'" class="px-2 py-1 text-[11px] border-r border-white/20">50%</button>
+                            <button type="button" @click="setImageWidth('75%')" :class="currentImageWidth === '75%' ? 'bg-amber-400 text-slate-900 font-bold' : 'hover:bg-white/10 text-white'" class="px-2 py-1 text-[11px] border-r border-white/20">75%</button>
+                            <button type="button" @click="setImageWidth('100%')" :class="currentImageWidth === '100%' ? 'bg-amber-400 text-slate-900 font-bold' : 'hover:bg-white/10 text-white'" class="px-2 py-1 text-[11px]">100%</button>
+                        </div>
+
+                        <!-- Slider Persentase Bebas (Seperti di Word) -->
+                        <div class="flex items-center gap-1.5 bg-white/10 px-2 py-1 rounded border border-white/20">
+                            <span class="text-[11px] text-purple-200">Geser:</span>
+                            <input type="range" min="15" max="100" step="5" 
+                                   :value="parseInt(currentImageWidth) || 100" 
+                                   @input="setImageWidth($event.target.value + '%')" 
+                                   class="w-20 sm:w-28 accent-amber-400 cursor-pointer">
+                            <span class="text-[11px] font-mono font-bold text-amber-300 w-10 text-right" x-text="currentImageWidth || '100%'"></span>
+                        </div>
+
+                        <span class="h-4 w-px bg-white/30 mx-1 hidden sm:inline-block"></span>
+
+                        <!-- Perataan Posisi Gambar -->
+                        <div class="flex items-center gap-1">
+                            <span class="text-[11px] text-purple-200">Posisi:</span>
+                            <button type="button" @click="setImageAlign('left')" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded border border-white/20" title="Rata Kiri">⬅️ Kiri</button>
+                            <button type="button" @click="setImageAlign('center')" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded border border-white/20" title="Di Tengah">⏺️ Tengah</button>
+                            <button type="button" @click="setImageAlign('right')" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded border border-white/20" title="Rata Kanan">➡️ Kanan</button>
+                        </div>
+
+                        <!-- Tombol Hapus Gambar -->
+                        <button type="button" @click="deleteSelectedImage()" class="ml-auto px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded flex items-center gap-1 transition" title="Hapus foto ini">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            <span>Hapus</span>
+                        </button>
+                        <button type="button" @click="deselectImage()" class="px-1.5 py-1 text-purple-300 hover:text-white" title="Tutup Toolbar Foto">✕</button>
                     </div>
-
-                    <span class="h-4 w-px bg-white/30 mx-1 hidden sm:inline-block"></span>
-
-                    <!-- Perataan Posisi Gambar -->
-                    <div class="flex items-center gap-1">
-                        <span class="text-[11px] text-purple-200">Posisi:</span>
-                        <button type="button" @click="setImageAlign('left')" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded border border-white/20" title="Rata Kiri">⬅️ Kiri</button>
-                        <button type="button" @click="setImageAlign('center')" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded border border-white/20" title="Di Tengah">⏺️ Tengah</button>
-                        <button type="button" @click="setImageAlign('right')" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded border border-white/20" title="Rata Kanan">➡️ Kanan</button>
-                    </div>
-
-                    <!-- Tombol Hapus Gambar -->
-                    <button type="button" @click="deleteSelectedImage()" class="ml-auto px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded flex items-center gap-1 transition" title="Hapus foto ini">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                        <span>Hapus</span>
-                    </button>
-                    <button type="button" @click="deselectImage()" class="px-1.5 py-1 text-purple-300 hover:text-white" title="Tutup Toolbar Foto">✕</button>
                 </div>
 
-                <!-- Visual WYSIWYG Editor Container (Foto terlihat langsung di sini) -->
+                <!-- Visual WYSIWYG Editor Container (Foto terlihat langsung di sini & scroll terpisah) -->
                 <div x-show="mode === 'visual'" 
                      x-ref="visualEditor" 
                      contenteditable="true"
-                     class="visual-editor block w-full min-h-[460px] p-4 bg-white border border-gray-300 rounded-b-md shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 focus:border-purple-600 text-slate-800 leading-relaxed text-base"
+                     class="visual-editor block w-full min-h-[460px] max-h-[680px] overflow-y-auto p-4 bg-white border border-gray-300 rounded-b-md shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 focus:border-purple-600 text-slate-800 leading-relaxed text-base"
                      placeholder="Tuliskan isi berita di sini..."></div>
 
-                <!-- Fallback Code Textarea (Hanya aktif saat Mode Kode HTML) -->
+                <!-- Fallback Code Textarea (Hanya aktif saat Mode Kode HTML & scroll terpisah) -->
                 <textarea id="body" name="body" x-ref="bodyArea" rows="18" 
                           x-show="mode === 'code'"
-                          class="block w-full border-gray-300 focus:border-purple-600 focus:ring-purple-600 rounded-b-md shadow-sm font-mono text-sm leading-relaxed"
+                          class="block w-full max-h-[680px] overflow-y-auto border-gray-300 focus:border-purple-600 focus:ring-purple-600 rounded-b-md shadow-sm font-mono text-sm leading-relaxed"
                           placeholder="Tuliskan isi berita di sini...">{{ old('body', $article->body ?? '') }}</textarea>
 
                 <p class="text-[11px] text-slate-500 mt-2 flex items-center justify-between">
@@ -373,6 +376,24 @@
     margin-top: 0.5rem;
     text-align: center;
     font-style: italic;
+}
+.visual-editor::-webkit-scrollbar,
+textarea#body::-webkit-scrollbar {
+    width: 8px;
+}
+.visual-editor::-webkit-scrollbar-track,
+textarea#body::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 4px;
+}
+.visual-editor::-webkit-scrollbar-thumb,
+textarea#body::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+.visual-editor::-webkit-scrollbar-thumb:hover,
+textarea#body::-webkit-scrollbar-thumb:hover {
+    background: #7c1fa0;
 }
 </style>
 
