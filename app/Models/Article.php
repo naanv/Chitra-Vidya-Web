@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ContentStatus;
+use App\Enums\Publisher;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Article extends Model
+{
+    use SoftDeletes;
+
+    protected $fillable = [
+        'user_id',
+        'category_id',
+        'reviewed_by',
+        'publisher',
+        'title',
+        'slug',
+        'excerpt',
+        'body',
+        'featured_image',
+        'featured_alt',
+        'featured_credit',
+        'sources',
+        'correction_note',
+        'status',
+        'is_pinned',
+        'originality_confirmed_at',
+        'published_at',
+        'reviewed_at',
+        'view_count',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'publisher' => Publisher::class,
+            'status' => ContentStatus::class,
+            'is_pinned' => 'boolean',
+            'originality_confirmed_at' => 'datetime',
+            'published_at' => 'datetime',
+            'reviewed_at' => 'datetime',
+            'view_count' => 'integer',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function mediaFiles(): HasMany
+    {
+        return $this->hasMany(MediaFile::class);
+    }
+
+    public function reviewLogs(): MorphMany
+    {
+        return $this->morphMany(ReviewLog::class, 'reviewable');
+    }
+
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('status', ContentStatus::Published->value)
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now());
+    }
+
+    public function scopePinned(Builder $query): Builder
+    {
+        return $query->where('is_pinned', true);
+    }
+
+    public function scopeByPublisher(Builder $query, Publisher|string $publisher): Builder
+    {
+        $val = $publisher instanceof Publisher ? $publisher->value : $publisher;
+
+        return $query->where('publisher', $val);
+    }
+}

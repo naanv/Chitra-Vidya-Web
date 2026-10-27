@@ -1,0 +1,26 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('member_units', function (Blueprint $table) {
+            $table->id();
+            $table->string('group', 30); // unit_group: osis / jurnalistik
+            $table->integer('number');   // OSIS bidang 1-9, Jurnalistik divisi 1-3
+            $table->string('name', 120); // nama bidang / divisi
+            $table->timestamps();
+
+            $table->unique(['group', 'number']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('member_units');
+    }
+};

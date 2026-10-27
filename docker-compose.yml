@@ -1,0 +1,68 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: chitravidya_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: chitravidya
+      DB_USERNAME: chitravidya_user
+      DB_PASSWORD: chitravidya_password
+    depends_on:
+      - db
+    networks:
+      - chitravidya_net
+
+  web:
+    image: nginx:alpine
+    container_name: chitravidya_web
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ./:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - chitravidya_net
+
+  db:
+    image: mysql:8.0
+    container_name: chitravidya_db
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secure_password
+      MYSQL_DATABASE: chitravidya
+      MYSQL_USER: chitravidya_user
+      MYSQL_PASSWORD: chitravidya_password
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - chitravidya_net
+
+  mailpit:
+    image: axllent/mailpit
+    container_name: chitravidya_mailpit
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+    networks:
+      - chitravidya_net
+
+networks:
+  chitravidya_net:
+    driver: bridge
+
+volumes:
+  db_data:
+    driver: local

@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\AccountType;
+use App\Enums\ContentStatus;
+use App\Enums\UserRole;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable
+{
+    use HasFactory, Notifiable;
+
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+        'role',
+        'tipe_akun',
+        'kelas_atau_mapel',
+        'is_active',
+        'email_verified_at',
+        'last_login_at',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'password' => 'hashed',
+            'role' => UserRole::class,
+            'tipe_akun' => AccountType::class,
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function articles(): HasMany
+    {
+        return $this->hasMany(Article::class);
+    }
+
+    public function magazines(): HasMany
+    {
+        return $this->hasMany(Magazine::class);
+    }
+
+    public function mediaFiles(): HasMany
+    {
+        return $this->hasMany(MediaFile::class);
+    }
+
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(AuditLog::class);
+    }
+
+    public function reviewLogs(): HasMany
+    {
+        return $this->hasMany(ReviewLog::class, 'actor_id');
+    }
+
+    public function isKontributor(): bool
+    {
+        return $this->role === UserRole::Kontributor;
+    }
+
+    public function isEditor(): bool
+    {
+        return $this->role === UserRole::Editor;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
+    }
+
+    public function pendingArticlesCount(): int
+    {
+        return $this->articles()->where('status', ContentStatus::Pending->value)->count();
+    }
+
+    public function pendingMagazinesCount(): int
+    {
+        return $this->magazines()->where('status', ContentStatus::Pending->value)->count();
+    }
+
+    public function canSubmitArticle(): bool
+    {
+        if ($this->role->canPublishDirectly()) {
+            return true;
+        }
+
+        return $this->pendingArticlesCount() < 3;
+    }
+
+    public function canSubmitMagazine(): bool
+    {
+        if ($this->role->canPublishDirectly()) {
+            return true;
+        }
+
+        return $this->pendingMagazinesCount() < 1;
+    }
+}
