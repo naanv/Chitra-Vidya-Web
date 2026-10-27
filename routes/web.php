@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Dashboard\DashboardController;
+use App\Http\Controllers\Public\AboutController;
 use App\Http\Controllers\Public\ArticleController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\MagazineController;
@@ -15,6 +16,9 @@ Route::get('/berita/{slug}', [ArticleController::class, 'show'])->name('articles
 Route::get('/majalah', [MagazineController::class, 'index'])->name('magazines.index');
 Route::get('/majalah/{slug}', [MagazineController::class, 'show'])->name('magazines.show');
 Route::get('/majalah/{slug}/file', [MagazineController::class, 'download'])->name('magazines.download');
+
+// Rute Publik Tentang Kami (Profil Organisasi & Kepengurusan)
+Route::get('/tentang', [AboutController::class, 'index'])->name('about');
 
 // Alias route('dashboard')
 Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('auth')->name('dashboard');

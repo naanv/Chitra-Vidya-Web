@@ -48,7 +48,7 @@
                     <a href="{{ route('magazines.index') }}" class="hover:text-purple-700 transition {{ request()->routeIs('magazines.*') ? 'text-purple-700' : '' }}">
                         Majalah
                     </a>
-                    <a href="{{ route('home') }}#tentang" class="hover:text-purple-700 transition">
+                    <a href="{{ route('about') }}" class="hover:text-purple-700 transition {{ request()->routeIs('about') ? 'text-purple-700' : '' }}">
                         Tentang Kami
                     </a>
                 </nav>
@@ -87,7 +87,7 @@
             <a href="{{ route('home') }}" class="block text-sm font-semibold text-slate-800 py-1.5">Beranda</a>
             <a href="{{ route('articles.index') }}" class="block text-sm font-semibold text-slate-800 py-1.5">Berita</a>
             <a href="{{ route('magazines.index') }}" class="block text-sm font-semibold text-slate-800 py-1.5">Majalah</a>
-            <a href="{{ route('home') }}#tentang" class="block text-sm font-semibold text-slate-800 py-1.5">Tentang Kami</a>
+            <a href="{{ route('about') }}" class="block text-sm font-semibold text-slate-800 py-1.5">Tentang Kami</a>
             <div class="pt-4 border-t flex flex-col gap-2">
                 @auth
                     <a href="{{ route('dashboard') }}" class="w-full text-center py-2 bg-purple-700 text-white text-xs font-bold rounded-md">

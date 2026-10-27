@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\Dashboard\AcademicPeriodController;
 use App\Http\Controllers\Dashboard\ArticleController;
 use App\Http\Controllers\Dashboard\CategoryController;
 use App\Http\Controllers\Dashboard\MagazineController;
 use App\Http\Controllers\Dashboard\MediaController;
+use App\Http\Controllers\Dashboard\MemberController;
+use App\Http\Controllers\Dashboard\MemberUnitController;
 use App\Http\Controllers\Dashboard\ReviewQueueController;
 use App\Http\Controllers\Dashboard\StyleguideController;
 use Illuminate\Support\Facades\Route;
@@ -34,4 +37,10 @@ Route::middleware(['auth'])->group(function () {
 
     // Manajemen Kategori (Editor & Admin)
     Route::resource('categories', CategoryController::class)->except(['create', 'show', 'edit']);
+
+    // Manajemen Struktur Tentang & Kepengurusan (Admin)
+    Route::resource('members', MemberController::class)->except(['show']);
+    Route::resource('periods', AcademicPeriodController::class)->except(['create', 'show', 'edit', 'destroy']);
+    Route::post('/periods/copy-members', [AcademicPeriodController::class, 'copyMembers'])->name('periods.copy-members');
+    Route::resource('units', MemberUnitController::class)->except(['create', 'show', 'edit', 'destroy']);
 });
