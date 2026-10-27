@@ -14,32 +14,57 @@
              showThumbnails: false,
              initFlipbook() {
                  if (this.totalPages === 0) return;
-                 const container = this.$refs.flipbookContainer;
-                 const isMobile = window.innerWidth < 768;
-                 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                 this.$nextTick(() => {
+                     const container = this.$refs.flipbookContainer;
+                     if (!container || !window.PageFlip) return;
 
-                 if (window.PageFlip) {
+                     container.innerHTML = '';
+
+                     const containerWidth = this.$refs.readerWrapper ? this.$refs.readerWrapper.clientWidth : window.innerWidth;
+                     const isPortrait = window.innerWidth < 800 || containerWidth < 850;
+                     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+                     let pageWidth = 500;
+                     let pageHeight = 707;
+
+                     if (isPortrait) {
+                         pageWidth = Math.min(containerWidth - 48, 450);
+                         pageHeight = Math.round(pageWidth * 1.414);
+                     } else {
+                         const maxHalf = Math.floor((containerWidth - 64) / 2);
+                         pageWidth = Math.min(520, maxHalf);
+                         pageHeight = Math.round(pageWidth * 1.414);
+                     }
+
                      this.pageFlip = new window.PageFlip(container, {
-                         width: 550,
-                         height: 750,
-                         size: 'stretch',
-                         minWidth: 320,
-                         maxWidth: 1000,
-                         minHeight: 450,
-                         maxHeight: 1400,
+                         width: pageWidth,
+                         height: pageHeight,
+                         size: 'fixed',
+                         minWidth: 260,
+                         maxWidth: 800,
+                         minHeight: 360,
+                         maxHeight: 1200,
                          maxShadowOpacity: prefersReducedMotion ? 0 : 0.5,
                          showCover: true,
                          mobileScrollSupport: true,
-                         usePortrait: isMobile,
-                         flippingTime: prefersReducedMotion ? 0 : 600,
+                         usePortrait: isPortrait,
+                         flippingTime: prefersReducedMotion ? 0 : 650,
+                         useMouseEvents: true,
+                         swipeDistance: 30,
+                         showPageCorners: true,
                      });
 
-                     this.pageFlip.loadFromHTML(document.querySelectorAll('.flip-page'));
+                     this.pageFlip.loadFromImages(this.pages);
 
                      this.pageFlip.on('flip', (e) => {
-                         this.currentPage = e.data + 1;
+                         const pageIndex = typeof e.data === 'number' ? e.data : this.pageFlip.getCurrentPageIndex();
+                         this.currentPage = pageIndex + 1;
                      });
-                 }
+
+                     this.pageFlip.on('init', () => {
+                         this.currentPage = this.pageFlip.getCurrentPageIndex() + 1;
+                     });
+                 });
              },
              nextPage() {
                  if (this.pageFlip) this.pageFlip.flipNext();
@@ -49,7 +74,8 @@
              },
              goToPage(num) {
                  if (this.pageFlip) {
-                     this.pageFlip.flip(num - 1);
+                     this.pageFlip.turnToPage(num - 1);
+                     this.currentPage = num;
                      this.showThumbnails = false;
                  }
              },
@@ -221,17 +247,12 @@
                 </div>
 
                 <!-- Flipbook Surface -->
-                <div class="w-full flex justify-center items-center py-4 min-h-[400px] sm:min-h-[600px] overflow-auto">
-                    <div :style="'transform: scale(' + zoomLevel + '); transform-origin: center top; transition: transform 0.2s ease;'">
-                        <div x-ref="flipbookContainer" class="flipbook-wrapper shadow-2xl">
-                            @foreach($pages as $index => $pageUrl)
-                                <div class="flip-page bg-white overflow-hidden shadow-md" data-density="{{ ($index === 0 || $index === count($pages) - 1) ? 'hard' : 'soft' }}">
-                                    <img src="{{ $pageUrl }}" 
-                                         alt="Halaman {{ $index + 1 }} - {{ $magazine->title }}"
-                                         loading="{{ $index < 2 ? 'eager' : 'lazy' }}"
-                                         class="w-full h-full object-contain select-none pointer-events-none">
-                                </div>
-                            @endforeach
+                <div class="w-full flex justify-center items-center py-4 min-h-[460px] sm:min-h-[660px] select-none transition-all duration-200"
+                     :class="zoomLevel > 1 ? 'overflow-auto cursor-grab' : 'overflow-hidden'">
+                    <div :style="'transform: scale(' + zoomLevel + '); transform-origin: center center; transition: transform 0.2s ease;'"
+                         class="flex items-center justify-center p-2">
+                        <div x-ref="flipbookContainer" class="flipbook-wrapper shadow-2xl mx-auto rounded-lg overflow-hidden bg-slate-900">
+                            <!-- Canvas interaktif di-render oleh PageFlip.loadFromImages -->
                         </div>
                     </div>
                 </div>
