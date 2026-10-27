@@ -110,3 +110,4 @@ Audit log mencatat secara otomatis:
 - Jenis aksi: `auth.login`, `user.role_updated`, `settings.updated`, `article.approved`, dsb.
 - Properti lama vs baru dalam format JSON transparan.
 Gunakan fitur filter dan pencarian untuk menginvestigasi aktivitas mencurigakan.
+

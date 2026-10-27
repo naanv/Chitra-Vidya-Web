@@ -36,3 +36,4 @@ echo "[$(date)] Membersihkan arsip lama (> 14 hari)..."
 find "${BACKUP_DIR}" -type f -name "*.gz" -mtime +14 -delete
 
 echo "[$(date)] Proses pencadangan Chitra Vidya selesai dengan aman."
+

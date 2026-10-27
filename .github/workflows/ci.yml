@@ -67,3 +67,4 @@ jobs:
 
       - name: Run NPM Audit
         run: npm audit --audit-level=high
+

@@ -86,3 +86,4 @@ Editor dapat menambah, menyunting nama, dan mengatur urutan tampilan kategori:
 
 1. **Foto Siswa**: Pastikan foto yang diunggah menampilkan siswa dalam konteks kegiatan sekolah yang pantas. Hindari menampilkan data sensitif (seperti NISN, nilai rapor, atau alamat rumah).
 2. **Koreksi Pasca Terbit**: Apabila terjadi kekeliruan fakta setelah berita terbit, gunakan kolom **Catatan Koreksi Redaksi** untuk menambahkan klarifikasi resmi di atas berita tanpa mengubah substansi fakta awal secara diam-diam.
+
