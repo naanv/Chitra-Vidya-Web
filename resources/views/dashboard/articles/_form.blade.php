@@ -133,7 +133,8 @@
                         <span class="h-4 w-px bg-slate-300 mx-0.5"></span>
 
                         <!-- Sisipkan Foto Inline -->
-                        <label class="px-2.5 py-1 text-xs bg-purple-50 border border-purple-300 rounded hover:bg-purple-100 cursor-pointer text-purple-700 font-bold flex items-center gap-1 transition shadow-2xs">
+                        <label @mousedown="saveSelection()"
+                               class="px-2.5 py-1 text-xs bg-purple-50 border border-purple-300 rounded hover:bg-purple-100 cursor-pointer text-purple-700 font-bold flex items-center gap-1 transition shadow-2xs">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             <span>+ Sisipkan Foto Inline</span>
                             <input type="file" @change="uploadInlineImage($event)" accept="image/*" class="hidden">
@@ -460,11 +461,32 @@ function articleForm() {
         uploading: false,
         selectedImage: null,
         currentImageWidth: '100%',
+        savedRange: null,
+
+        saveSelection() {
+            if (this.mode !== 'visual') return;
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0) {
+                const range = sel.getRangeAt(0);
+                if (this.$refs.visualEditor && this.$refs.visualEditor.contains(range.commonAncestorContainer)) {
+                    this.savedRange = range.cloneRange();
+                }
+            }
+        },
 
         init() {
             // Muat isi teks awal ke editor visual
             const initialHtml = this.$refs.bodyArea.value;
             this.$refs.visualEditor.innerHTML = initialHtml;
+
+            // Simpan posisi kursor secara realtime di editor visual
+            const updateSelection = () => {
+                this.saveSelection();
+            };
+            this.$refs.visualEditor.addEventListener('keyup', updateSelection);
+            this.$refs.visualEditor.addEventListener('mouseup', updateSelection);
+            this.$refs.visualEditor.addEventListener('touchend', updateSelection);
+            this.$refs.visualEditor.addEventListener('input', updateSelection);
 
             // Klik gambar untuk menampilkan toolbar format ukuran
             this.$refs.visualEditor.addEventListener('click', (e) => {
@@ -666,6 +688,66 @@ function articleForm() {
             this.syncContent();
         },
 
+        insertHtmlAtCursor(html, imgUrl) {
+            this.$refs.visualEditor.focus();
+            let sel = window.getSelection();
+
+            // Pulihkan posisi kursor terakhir yang disimpan pengguna
+            if (this.savedRange) {
+                sel.removeAllRanges();
+                sel.addRange(this.savedRange);
+            }
+
+            let inserted = false;
+
+            if (sel && sel.rangeCount > 0) {
+                const range = sel.getRangeAt(0);
+                if (this.$refs.visualEditor.contains(range.commonAncestorContainer)) {
+                    range.deleteContents();
+
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = html;
+                    const frag = document.createDocumentFragment();
+                    let node, lastNode;
+                    while ((node = tempDiv.firstChild)) {
+                        lastNode = frag.appendChild(node);
+                    }
+
+                    range.insertNode(frag);
+                    inserted = true;
+
+                    if (lastNode) {
+                        const newRange = document.createRange();
+                        newRange.setStartAfter(lastNode);
+                        newRange.collapse(true);
+                        sel.removeAllRanges();
+                        sel.addRange(newRange);
+                        this.savedRange = newRange.cloneRange();
+                    }
+                }
+            }
+
+            // Fallback: Jika kursor tidak terdeteksi, sisipkan di akhir editor (BUKAN di paling atas)
+            if (!inserted) {
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = html;
+                while (tempDiv.firstChild) {
+                    this.$refs.visualEditor.appendChild(tempDiv.firstChild);
+                }
+            }
+
+            this.syncContent();
+
+            // Otomatis pilih gambar baru yang baru saja diunggah dan scroll ke posisi foto
+            const newImg = this.$refs.visualEditor.querySelector(`img[src="${imgUrl}"]`);
+            if (newImg) {
+                this.selectImage(newImg);
+                setTimeout(() => {
+                    newImg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 100);
+            }
+        },
+
         async uploadInlineImage(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -688,15 +770,7 @@ function articleForm() {
                 if (data.location) {
                     const imgHtml = `\n<figure class="my-6" style="text-align: center;">\n  <img src="${data.location}" alt="Gambar Liputan" style="width: 75%; max-width: 100%; display: block; margin: 0 auto;" class="rounded-lg shadow-sm">\n  <figcaption class="text-xs text-slate-500 mt-2 text-center italic">Klik di sini untuk menulis keterangan foto...</figcaption>\n</figure><p><br></p>\n`;
                     if (this.mode === 'visual') {
-                        this.$refs.visualEditor.focus();
-                        document.execCommand('insertHTML', false, imgHtml);
-                        this.syncContent();
-
-                        // Otomatis pilih gambar baru yang baru saja diunggah
-                        const imgs = this.$refs.visualEditor.querySelectorAll('img');
-                        if (imgs.length > 0) {
-                            this.selectImage(imgs[imgs.length - 1]);
-                        }
+                        this.insertHtmlAtCursor(imgHtml, data.location);
                     } else {
                         this.insertTag(imgHtml, '');
                     }
