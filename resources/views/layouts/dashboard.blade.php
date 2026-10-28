@@ -63,9 +63,9 @@
                         {{ __('dashboard.menu.overview') }}
                     </a>
 
-                    <!-- Kontributor Menus -->
+                    <!-- Menu Konten -->
                     <div class="pt-4 pb-1 px-3 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                        Konten Saya
+                        {{ auth()->user()->role->canPublishDirectly() ? 'Kelola Konten' : 'Konten Saya' }}
                     </div>
                     <a href="{{ route('dashboard.articles.index') }}" 
                        class="flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium {{ request()->routeIs('dashboard.articles.*') ? 'bg-purple-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
@@ -73,7 +73,9 @@
                             <svg class="w-5 h-5 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
                             Berita
                         </span>
-                        <span class="text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-400">{{ auth()->user()->articles()->count() }}</span>
+                        <span class="text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-400" title="{{ auth()->user()->role->canPublishDirectly() ? 'Total semua berita di sistem' : 'Berita karya Anda' }}">
+                            {{ auth()->user()->role->canPublishDirectly() ? \App\Models\Article::count() : auth()->user()->articles()->count() }}
+                        </span>
                     </a>
                     <a href="{{ route('dashboard.magazines.index') }}" 
                        class="flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium {{ request()->routeIs('dashboard.magazines.*') ? 'bg-purple-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
@@ -81,7 +83,9 @@
                             <svg class="w-5 h-5 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
                             Majalah Digital
                         </span>
-                        <span class="text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-400">{{ auth()->user()->magazines()->count() }}</span>
+                        <span class="text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-400" title="{{ auth()->user()->role->canPublishDirectly() ? 'Total semua majalah di sistem' : 'Majalah karya Anda' }}">
+                            {{ auth()->user()->role->canPublishDirectly() ? \App\Models\Magazine::count() : auth()->user()->magazines()->count() }}
+                        </span>
                     </a>
 
                     @if(auth()->user()->role->canPublishDirectly())
