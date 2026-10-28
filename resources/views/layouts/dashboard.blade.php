@@ -14,49 +14,47 @@
     <!-- Scripts & Styles -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="h-full font-sans text-slate-900 antialiased" x-data="{ sidebarOpen: false }">
-    <div class="min-h-full flex">
-        <!-- Mobile Sidebar Backdrop -->
-        <div x-show="sidebarOpen" 
-             x-transition:enter="transition-opacity ease-linear duration-300"
-             x-transition:enter-start="opacity-0"
-             x-transition:enter-end="opacity-100"
-             x-transition:leave="transition-opacity ease-linear duration-300"
-             x-transition:leave-start="opacity-100"
-             x-transition:leave-end="opacity-0"
-             class="fixed inset-0 z-40 bg-slate-900/50 lg:hidden" 
-             @click="sidebarOpen = false" 
-             style="display: none;"></div>
+<body class="min-h-full font-sans text-slate-900 antialiased bg-slate-50" x-data="{ sidebarOpen: false }">
+    <!-- Mobile Sidebar Backdrop -->
+    <div x-show="sidebarOpen" 
+         x-transition:enter="transition-opacity ease-linear duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition-opacity ease-linear duration-300"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed inset-0 z-40 bg-slate-900/60 lg:hidden backdrop-blur-xs" 
+         @click="sidebarOpen = false" 
+         style="display: none;"></div>
 
-        <!-- Sidebar Navigation -->
-        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" 
-               class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-100 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 flex flex-col justify-between">
-            <div>
-                <!-- Brand Header -->
-                <div class="h-16 flex items-center px-6 bg-slate-950 border-b border-slate-800">
-                    <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
-                        <img src="{{ asset('storage/brand/logo-chitravidya.png') }}" 
-                             alt="Logo Chitra Vidya" 
-                             class="h-8 w-auto object-contain brightness-110">
-                        <span class="font-bold text-white text-base tracking-tight">Chitra Vidya</span>
-                    </a>
-                </div>
+    <!-- Sidebar Navigation (Locked on the left) -->
+    <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" 
+           class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-100 transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col h-screen border-r border-slate-800 select-none">
+        <!-- Brand Header (Pinned at top of sidebar) -->
+        <div class="h-16 flex items-center px-6 bg-slate-950 border-b border-slate-800 shrink-0">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
+                <img src="{{ asset('storage/brand/logo-chitravidya.png') }}" 
+                     alt="Logo Chitra Vidya" 
+                     class="h-8 w-auto object-contain brightness-110">
+                <span class="font-bold text-white text-base tracking-tight">Chitra Vidya</span>
+            </a>
+        </div>
 
-                <!-- User Quick Info -->
-                <div class="px-6 py-4 border-b border-slate-800/80 bg-slate-900/60">
-                    <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
-                    <div class="flex items-center gap-2 mt-1.5 flex-wrap">
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-purple-900/80 text-purple-200 border border-purple-700">
-                            {{ auth()->user()->role->label() }}
-                        </span>
-                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-800 text-slate-300">
-                            {{ auth()->user()->tipe_akun->label() }}
-                        </span>
-                    </div>
-                </div>
+        <!-- User Quick Info (Pinned under brand) -->
+        <div class="px-6 py-4 border-b border-slate-800/80 bg-slate-900/60 shrink-0">
+            <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
+            <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-purple-900/80 text-purple-200 border border-purple-700">
+                    {{ auth()->user()->role->label() }}
+                </span>
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-800 text-slate-300">
+                    {{ auth()->user()->tipe_akun->label() }}
+                </span>
+            </div>
+        </div>
 
-                <!-- Navigation Links -->
-                <nav class="p-4 space-y-1">
+        <!-- Navigation Links (Scrollable independently) -->
+        <nav class="flex-1 overflow-y-auto p-4 space-y-1">
                     <a href="{{ route('dashboard') }}" 
                        class="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium {{ request()->routeIs('dashboard') ? 'bg-purple-700 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                         <svg class="w-5 h-5 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
@@ -155,37 +153,36 @@
                         </a>
                     @endif
                 </nav>
+
+        <!-- Footer Navigation / Logout (Pinned at bottom of sidebar) -->
+        <div class="p-4 border-t border-slate-800 space-y-2 shrink-0 bg-slate-950/60">
+            <a href="{{ url('/') }}" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-md text-xs font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                <svg class="w-4 h-4 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                {{ __('dashboard.menu.public_site') }}
+            </a>
+
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs font-semibold text-rose-300 hover:bg-rose-950/50 hover:text-rose-200 transition">
+                    <svg class="w-4 h-4 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    {{ __('dashboard.menu.logout') }}
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Main Content Area (Offset by sidebar width on lg: screens) -->
+    <div class="lg:pl-64 flex flex-col min-h-screen">
+        <!-- Topbar Header (LOCKED at the top) -->
+        <header class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between shadow-xs">
+            <div class="flex items-center gap-4">
+                <button @click="sidebarOpen = true" class="lg:hidden text-slate-600 hover:text-slate-900 focus:outline-none p-1 rounded-md hover:bg-slate-100">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                <h1 class="text-base sm:text-lg font-bold text-slate-800 truncate">
+                    {{ $header ?? __('dashboard.title') }}
+                </h1>
             </div>
-
-            <!-- Footer Navigation / Logout -->
-            <div class="p-4 border-t border-slate-800 space-y-2">
-                <a href="{{ url('/') }}" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-md text-xs font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
-                    <svg class="w-4 h-4 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                    {{ __('dashboard.menu.public_site') }}
-                </a>
-
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs font-semibold text-rose-300 hover:bg-rose-950/50 hover:text-rose-200 transition">
-                        <svg class="w-4 h-4 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                        {{ __('dashboard.menu.logout') }}
-                    </button>
-                </form>
-            </div>
-        </aside>
-
-        <!-- Main Content Area -->
-        <div class="flex-1 flex flex-col min-w-0 bg-slate-50">
-            <!-- Topbar Header -->
-            <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-                <div class="flex items-center gap-4">
-                    <button @click="sidebarOpen = true" class="lg:hidden text-slate-600 hover:text-slate-900 focus:outline-none">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                    </button>
-                    <h1 class="text-base sm:text-lg font-bold text-slate-800 truncate">
-                        {{ $header ?? __('dashboard.title') }}
-                    </h1>
-                </div>
 
                 <div class="flex items-center gap-3">
                     <span class="hidden sm:inline-block text-xs font-medium text-slate-500">
@@ -224,7 +221,6 @@
                 {{ $slot }}
             </main>
         </div>
-    </div>
 </body>
 </html>
 

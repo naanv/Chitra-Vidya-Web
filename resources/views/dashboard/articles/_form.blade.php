@@ -43,8 +43,8 @@
 
             <!-- Isi Berita / Body (Rich Text Visual WYSIWYG + HTML Sanitized) -->
             <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm relative">
-                <!-- Sticky Header & Toolbar Wrapper (Terkunci saat teks discroll) -->
-                <div class="sticky top-0 z-30 bg-white pt-1 pb-1 -mx-5 px-5 border-b border-slate-100 shadow-xs">
+                <!-- Sticky Header & Toolbar Wrapper (Terkunci tepat di bawah topbar saat teks discroll) -->
+                <div class="sticky top-16 z-20 bg-white pt-1 pb-1 -mx-5 px-5 border-b border-slate-100 shadow-xs">
                     <div class="flex items-center justify-between mb-2">
                         <x-input-label for="body" value="Isi Berita Lengkap *" class="font-bold text-slate-800" />
                         <div class="flex items-center gap-2">
