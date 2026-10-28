@@ -4,9 +4,41 @@
     </x-slot>
 
     <div class="space-y-6">
+        <!-- Page Header & Add User Action -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="text-xl font-bold text-slate-900">Manajemen Pengguna & Hak Akses</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Kelola data pengguna, penetapan peran (Admin, Editor, Kontributor), aktivasi akun, dan pembuatan akun baru.</p>
+            </div>
+            @can('create', App\Models\User::class)
+                <a href="{{ route('dashboard.users.create') }}" 
+                   class="inline-flex items-center gap-2 px-3.5 py-2 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold rounded-lg shadow-sm transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                    Tambah Pengguna Baru
+                </a>
+            @endcan
+        </div>
+
         @if(session('status'))
-            <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm rounded-lg flex items-center justify-between">
+            <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium rounded-lg flex items-center justify-between">
                 <span>{{ session('status') }}</span>
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium rounded-lg flex items-center justify-between">
+                <span>{{ session('error') }}</span>
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="p-4 bg-rose-50 border-l-4 border-rose-500 rounded-r-lg">
+                <div class="font-bold text-rose-800 text-xs mb-1">Pemberitahuan:</div>
+                <ul class="list-disc list-inside text-xs text-rose-700 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </div>
         @endif
 
@@ -36,13 +68,13 @@
                     </select>
                 </div>
 
-                <button type="submit" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-md">
+                <button type="submit" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-md transition">
                     Filter
                 </button>
             </form>
 
             <span class="text-xs text-slate-500">
-                Total: {{ $users->total() }} pengguna terdaftar
+                Total: <strong>{{ $users->total() }}</strong> pengguna terdaftar
             </span>
         </div>
 
@@ -64,8 +96,18 @@
                         @forelse($users as $user)
                             <tr class="hover:bg-slate-50/80 transition">
                                 <td class="px-4 py-3">
-                                    <div class="font-bold text-slate-900">{{ $user->name }}</div>
+                                    <div class="font-bold text-slate-900 flex items-center gap-1.5">
+                                        <span>{{ $user->name }}</span>
+                                        @if(auth()->id() === $user->id)
+                                            <span class="px-1.5 py-0.5 rounded text-[10px] bg-purple-100 text-purple-800 font-semibold">Anda</span>
+                                        @endif
+                                    </div>
                                     <div class="text-slate-500 text-[11px]">{{ $user->email }}</div>
+                                    @if($user->articles_count > 0 || $user->magazines_count > 0)
+                                        <div class="text-[10px] text-slate-400 mt-0.5">
+                                            {{ $user->articles_count }} berita · {{ $user->magazines_count }} majalah
+                                        </div>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3">
                                     <span class="font-medium text-slate-800 block">{{ $user->tipe_akun->label() }}</span>
@@ -107,18 +149,39 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-right">
-                                    <form method="POST" action="{{ route('dashboard.users.toggle-active', $user) }}" onsubmit="return confirm('Apakah Anda yakin ingin mengubah status aktif akun ini?');">
-                                        @csrf
-                                        @if($user->is_active)
-                                            <button type="submit" class="px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:text-rose-900 hover:bg-rose-50 rounded border border-rose-200 transition">
-                                                Nonaktifkan
-                                            </button>
-                                        @else
-                                            <button type="submit" class="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded border border-emerald-200 transition">
-                                                Aktifkan
-                                            </button>
+                                    <div class="flex items-center justify-end gap-1.5">
+                                        <!-- Tombol Aktif / Nonaktifkan -->
+                                        <form method="POST" action="{{ route('dashboard.users.toggle-active', $user) }}" onsubmit="return confirm('Apakah Anda yakin ingin mengubah status aktif akun {{ $user->name }}?');">
+                                            @csrf
+                                            @if($user->is_active)
+                                                <button type="submit" 
+                                                        class="px-2 py-1 text-[11px] font-semibold text-slate-700 hover:text-rose-700 hover:bg-rose-50 rounded border border-slate-300 transition"
+                                                        title="Nonaktifkan akun">
+                                                    Nonaktifkan
+                                                </button>
+                                            @else
+                                                <button type="submit" 
+                                                        class="px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded border border-emerald-300 transition"
+                                                        title="Aktifkan akun">
+                                                    Aktifkan
+                                                </button>
+                                            @endif
+                                        </form>
+
+                                        <!-- Tombol Hapus Akun -->
+                                        @if(auth()->id() !== $user->id)
+                                            <form method="POST" action="{{ route('dashboard.users.destroy', $user) }}" onsubmit="return confirm('Apakah Anda yakin ingin MENGHAPUS PERMANEN akun \'{{ $user->name }}\'?\n\nPerhatian: Akun yang telah menulis artikel atau majalah tidak dapat dihapus (gunakan Nonaktifkan). Tindakan ini tidak dapat dibatalkan.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" 
+                                                        class="px-2 py-1 text-[11px] font-semibold text-rose-700 hover:text-rose-900 hover:bg-rose-100/80 rounded border border-rose-300 transition inline-flex items-center gap-1"
+                                                        title="Hapus akun permanen">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                    <span>Hapus</span>
+                                                </button>
+                                            </form>
                                         @endif
-                                    </form>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -140,4 +203,3 @@
         </div>
     </div>
 </x-dashboard-layout>
-

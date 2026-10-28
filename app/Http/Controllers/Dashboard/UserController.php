@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Actions\User\CreateUserAction;
+use App\Actions\User\DeleteUserAction;
 use App\Actions\User\ToggleUserActiveAction;
 use App\Actions\User\UpdateUserRoleAction;
+use App\Enums\AccountType;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\User\StoreUserRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +25,7 @@ class UserController extends Controller
     {
         $this->authorize('viewAny', User::class);
 
-        $query = User::query();
+        $query = User::query()->withCount(['articles', 'magazines']);
 
         if ($request->filled('search')) {
             $search = trim($request->search);
@@ -45,7 +49,33 @@ class UserController extends Controller
         return view('dashboard.users.index', [
             'users' => $users,
             'roles' => UserRole::cases(),
+            'accountTypes' => AccountType::cases(),
         ]);
+    }
+
+    /**
+     * Show the form for creating a new user.
+     */
+    public function create(): View
+    {
+        $this->authorize('create', User::class);
+
+        return view('dashboard.users.create', [
+            'roles' => UserRole::cases(),
+            'accountTypes' => AccountType::cases(),
+        ]);
+    }
+
+    /**
+     * Store a newly created user in storage.
+     */
+    public function store(StoreUserRequest $request, CreateUserAction $action): RedirectResponse
+    {
+        $this->authorize('create', User::class);
+
+        $action->execute($request->user(), $request->validated());
+
+        return redirect()->route('dashboard.users.index')->with('status', 'Akun pengguna baru berhasil dibuat.');
     }
 
     /**
@@ -77,5 +107,17 @@ class UserController extends Controller
         $action->execute($request->user(), $user);
 
         return back()->with('status', 'Status akun pengguna berhasil diubah.');
+    }
+
+    /**
+     * Remove the specified user from storage.
+     */
+    public function destroy(Request $request, User $user, DeleteUserAction $action): RedirectResponse
+    {
+        $this->authorize('delete', $user);
+
+        $action->execute($request->user(), $user);
+
+        return redirect()->route('dashboard.users.index')->with('status', 'Akun pengguna berhasil dihapus.');
     }
 }

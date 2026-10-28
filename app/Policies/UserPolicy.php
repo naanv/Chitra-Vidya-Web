@@ -16,6 +16,14 @@ class UserPolicy
     }
 
     /**
+     * Determine whether the user can create users.
+     */
+    public function create(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
+    /**
      * Determine whether the user can view the specific user.
      */
     public function view(User $user, User $target): bool
@@ -88,8 +96,12 @@ class UserPolicy
             return false;
         }
 
-        // PRD: Users with existing content should not be deleted, only deactivated.
-        // Also: Admin cannot delete themselves if last admin.
+        // Admin cannot delete their own account via user management
+        if ($user->id === $target->id) {
+            return false;
+        }
+
+        // Admin cannot delete the last active admin
         if ($target->isAdmin()) {
             $activeAdminCount = User::where('role', UserRole::Admin->value)
                 ->where('is_active', true)

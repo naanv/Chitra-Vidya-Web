@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Actions\User\UpdateUserRoleAction;
+use App\Enums\AccountType;
 use App\Enums\UserRole;
+use App\Models\Article;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -119,5 +121,119 @@ class SiteSettingsAndUserManagementTest extends TestCase
 
         $response = $this->actingAs($editor)->get(route('dashboard.audit-logs.index'));
         $response->assertStatus(403);
+    }
+
+    public function test_admin_can_view_create_user_screen(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $response = $this->actingAs($admin)->get(route('dashboard.users.create'));
+        $response->assertStatus(200);
+        $response->assertSeeText('Buat Akun Pengguna Baru');
+    }
+
+    public function test_admin_can_create_new_user(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $response = $this->actingAs($admin)->post(route('dashboard.users.store'), [
+            'name' => 'Wayan Baru',
+            'email' => 'wayan.baru@chitravidya.sch.id',
+            'role' => UserRole::Editor->value,
+            'tipe_akun' => AccountType::Siswa->value,
+            'kelas_atau_mapel' => 'XI Perhotelan 1',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'is_active' => '1',
+        ]);
+
+        $response->assertRedirect(route('dashboard.users.index'));
+        $response->assertSessionHas('status');
+
+        $this->assertDatabaseHas('users', [
+            'name' => 'Wayan Baru',
+            'email' => 'wayan.baru@chitravidya.sch.id',
+            'role' => UserRole::Editor->value,
+            'tipe_akun' => AccountType::Siswa->value,
+            'is_active' => true,
+        ]);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $admin->id,
+            'action' => 'user.created',
+        ]);
+    }
+
+    public function test_non_admin_cannot_create_user(): void
+    {
+        $editor = User::factory()->editor()->create();
+
+        $response = $this->actingAs($editor)->get(route('dashboard.users.create'));
+        $response->assertStatus(403);
+
+        $postResponse = $this->actingAs($editor)->post(route('dashboard.users.store'), [
+            'name' => 'Hacked User',
+            'email' => 'hack@chitravidya.sch.id',
+            'role' => UserRole::Admin->value,
+            'tipe_akun' => AccountType::Siswa->value,
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ]);
+        $postResponse->assertStatus(403);
+    }
+
+    public function test_admin_can_delete_user_without_content(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $userToDelete = User::factory()->create([
+            'name' => 'Akun Dihapus',
+            'email' => 'dihapus@chitravidya.sch.id',
+        ]);
+
+        $response = $this->actingAs($admin)->delete(route('dashboard.users.destroy', $userToDelete));
+        $response->assertRedirect(route('dashboard.users.index'));
+        $response->assertSessionHas('status');
+
+        $this->assertDatabaseMissing('users', [
+            'id' => $userToDelete->id,
+        ]);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $admin->id,
+            'action' => 'user.deleted',
+        ]);
+    }
+
+    public function test_admin_cannot_delete_self(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $response = $this->actingAs($admin)->delete(route('dashboard.users.destroy', $admin));
+        $response->assertStatus(403);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $admin->id,
+        ]);
+    }
+
+    public function test_admin_cannot_delete_user_with_articles(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $author = User::factory()->create();
+
+        Article::create([
+            'user_id' => $author->id,
+            'title' => 'Berita Penulis',
+            'slug' => 'berita-penulis',
+            'status' => 'draft',
+            'publisher' => 'jurnalistik',
+        ]);
+
+        $response = $this->actingAs($admin)->delete(route('dashboard.users.destroy', $author));
+        $response->assertSessionHasErrors(['user']);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $author->id,
+        ]);
     }
 }

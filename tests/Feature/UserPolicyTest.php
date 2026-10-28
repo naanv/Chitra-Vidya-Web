@@ -63,6 +63,26 @@ class UserPolicyTest extends TestCase
         $this->assertFalse($this->policy->delete($admin, $admin));
     }
 
+    public function test_only_admin_can_create_users(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $editor = User::factory()->editor()->create();
+        $kontributor = User::factory()->create();
+
+        $this->assertTrue($this->policy->create($admin));
+        $this->assertFalse($this->policy->create($editor));
+        $this->assertFalse($this->policy->create($kontributor));
+    }
+
+    public function test_admin_cannot_delete_self(): void
+    {
+        $admin1 = User::factory()->admin()->create();
+        $admin2 = User::factory()->admin()->create();
+
+        $this->assertFalse($this->policy->delete($admin1, $admin1));
+        $this->assertTrue($this->policy->delete($admin1, $admin2));
+    }
+
     public function test_non_admin_cannot_manage_roles_or_users(): void
     {
         $editor = User::factory()->editor()->create();
