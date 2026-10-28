@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Public;
 
 use App\Enums\CategoryType;
 use App\Enums\ContentStatus;
-use App\Enums\Publisher;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Category;
+use App\Models\Publisher;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -15,7 +15,7 @@ class ArticleController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Article::published()->with(['category', 'user']);
+        $query = Article::published()->with(['category', 'user', 'publisher']);
 
         // Filter: Category
         $selectedCategory = null;
@@ -27,11 +27,14 @@ class ArticleController extends Controller
             }
         }
 
-        // Filter: Publisher (jurnalistik or osis)
+        // Filter: Publisher
         $selectedPublisher = null;
-        if ($request->filled('publisher') && in_array($request->publisher, ['jurnalistik', 'osis'])) {
-            $selectedPublisher = $request->publisher;
-            $query->where('publisher', $selectedPublisher);
+        if ($request->filled('publisher')) {
+            $pub = Publisher::where('slug', $request->publisher)->first();
+            if ($pub) {
+                $selectedPublisher = $pub->slug;
+                $query->where('publisher_id', $pub->id);
+            }
         }
 
         // Search Query
@@ -45,7 +48,7 @@ class ArticleController extends Controller
 
         $articles = $query->latest('published_at')->paginate(12)->withQueryString();
         $categories = Category::where('type', CategoryType::Berita)->orderBy('sort_order')->get();
-        $publishers = Publisher::cases();
+        $publishers = Publisher::active()->orderBy('sort_order')->get();
 
         return view('public.articles.index', compact(
             'articles',
@@ -58,20 +61,25 @@ class ArticleController extends Controller
 
     public function show(string $slug, Request $request): View
     {
-        $article = Article::with(['category', 'user', 'reviewer'])
+        $article = Article::with(['category', 'user', 'reviewer', 'publisher'])
             ->where('slug', $slug)
             ->firstOrFail();
 
-        // Otorisasi: jika belum published, hanya pemilik, editor, atau admin yang boleh melihat pratinjau
+        // Otorisasi: jika belum published, hanya pemilik, editor penerbit, atau admin yang boleh melihat pratinjau
         $this->authorize('view', $article);
 
-        // Increment view count if published
+        // Increment view count once per session
         if ($article->status === ContentStatus::Published) {
-            $article->increment('view_count');
+            $viewKey = 'viewed_article_'.$article->id;
+            if (! session()->has($viewKey)) {
+                $article->increment('view_count');
+                session()->put($viewKey, true);
+            }
         }
 
         // Related articles from same category
         $relatedArticles = Article::published()
+            ->with(['publisher', 'user'])
             ->where('id', '!=', $article->id)
             ->when($article->category_id, fn ($q) => $q->where('category_id', $article->category_id))
             ->latest('published_at')

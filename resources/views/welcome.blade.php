@@ -73,8 +73,8 @@
                         @else
                             <div class="w-full h-full flex items-center justify-center text-slate-400 font-bold">Chitra Vidya</div>
                         @endif
-                        <span class="absolute top-4 left-4 px-2.5 py-1 rounded-md text-xs font-extrabold uppercase tracking-wide {{ $pinnedArticle->publisher === \App\Enums\Publisher::Osis ? 'bg-sky-600 text-white' : 'bg-purple-700 text-white' }}">
-                            {{ $pinnedArticle->publisher->shortLabel() }}
+                        <span class="absolute top-4 left-4 px-2.5 py-1 rounded-md text-xs font-extrabold uppercase tracking-wide {{ $pinnedArticle->publisher?->isOsis() ? 'bg-sky-600 text-white' : ($pinnedArticle->publisher?->isChitraVidya() ? 'bg-purple-700 text-white' : 'bg-slate-800 text-white') }}">
+                            {{ $pinnedArticle->publisher?->name ?? 'Umum' }}
                         </span>
                     </div>
 
@@ -130,8 +130,8 @@
                                 @else
                                     <div class="w-full h-full flex items-center justify-center text-slate-400 font-bold">Chitra Vidya</div>
                                 @endif
-                                <span class="absolute top-3 left-3 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider {{ $article->publisher === \App\Enums\Publisher::Osis ? 'bg-sky-600 text-white' : 'bg-purple-700 text-white' }}">
-                                    {{ $article->publisher->shortLabel() }}
+                                <span class="absolute top-3 left-3 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider {{ $article->publisher?->isOsis() ? 'bg-sky-600 text-white' : ($article->publisher?->isChitraVidya() ? 'bg-purple-700 text-white' : 'bg-slate-800 text-white') }}">
+                                    {{ $article->publisher?->name ?? 'Umum' }}
                                 </span>
                             </div>
 

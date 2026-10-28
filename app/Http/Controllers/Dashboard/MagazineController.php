@@ -7,12 +7,12 @@ use App\Actions\Magazine\RetractMagazineAction;
 use App\Actions\Magazine\SaveMagazineDraftAction;
 use App\Actions\Magazine\SubmitMagazineAction;
 use App\Enums\CategoryType;
-use App\Enums\Publisher;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Magazine\StoreMagazineRequest;
 use App\Http\Requests\Magazine\UpdateMagazineRequest;
 use App\Models\Category;
 use App\Models\Magazine;
+use App\Models\Publisher;
 use App\Services\PdfProcessor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,11 +27,17 @@ class MagazineController extends Controller
         $this->authorize('viewAny', Magazine::class);
 
         $user = $request->user();
-        $query = Magazine::with(['category', 'user']);
+        $query = Magazine::with(['category', 'user', 'publisher']);
 
-        // Contributors only see their own magazines
+        // Contributors only see their own magazines; Editors see their own + assigned publishers' magazines
         if ($user->isKontributor()) {
             $query->where('user_id', $user->id);
+        } elseif ($user->isEditor()) {
+            $assignedPublisherIds = $user->publishers()->pluck('publishers.id')->toArray();
+            $query->where(function ($q) use ($user, $assignedPublisherIds) {
+                $q->where('user_id', $user->id)
+                    ->orWhereIn('publisher_id', $assignedPublisherIds);
+            });
         }
 
         // Filters
@@ -40,7 +46,10 @@ class MagazineController extends Controller
         }
 
         if ($request->filled('publisher')) {
-            $query->where('publisher', $request->input('publisher'));
+            $pubVal = $request->input('publisher');
+            $query->whereHas('publisher', function ($q) use ($pubVal) {
+                $q->where('slug', $pubVal)->orWhere('id', $pubVal);
+            });
         }
 
         if ($request->filled('q')) {
@@ -52,8 +61,9 @@ class MagazineController extends Controller
         }
 
         $magazines = $query->latest()->paginate(10)->withQueryString();
+        $publishers = Publisher::active()->orderBy('sort_order')->get();
 
-        return view('dashboard.magazines.index', compact('magazines'));
+        return view('dashboard.magazines.index', compact('magazines', 'publishers'));
     }
 
     public function create(): View
@@ -61,7 +71,7 @@ class MagazineController extends Controller
         $this->authorize('create', Magazine::class);
 
         $categories = Category::where('type', CategoryType::Majalah)->orderBy('sort_order')->get();
-        $publishers = Publisher::cases();
+        $publishers = Publisher::active()->orderBy('sort_order')->get();
 
         return view('dashboard.magazines.create', compact('categories', 'publishers'));
     }
@@ -109,7 +119,7 @@ class MagazineController extends Controller
         $this->authorize('update', $magazine);
 
         $categories = Category::where('type', CategoryType::Majalah)->orderBy('sort_order')->get();
-        $publishers = Publisher::cases();
+        $publishers = Publisher::active()->orderBy('sort_order')->get();
 
         return view('dashboard.magazines.edit', compact('magazine', 'categories', 'publishers'));
     }

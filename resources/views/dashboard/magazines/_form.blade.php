@@ -74,18 +74,43 @@
 
                 <!-- Publisher & Credit -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    @php
+                        $isPublisherLocked = isset($magazine) && in_array($magazine->status, [\App\Enums\ContentStatus::Pending, \App\Enums\ContentStatus::Published]) && auth()->user()->isKontributor();
+                        $selectedPubId = old('publisher_id', old('publisher', $magazine->publisher_id ?? ($publishers instanceof \Illuminate\Support\Collection ? ($publishers->firstWhere('slug', 'umum')?->id ?? $publishers->first()?->id) : 3)));
+                    @endphp
                     <div>
-                        <label for="publisher" class="block text-sm font-semibold text-slate-800">
-                            Penerbit <span class="text-rose-500">*</span>
+                        <label for="publisher_id" class="block text-sm font-semibold text-slate-800">
+                            Diajukan ke Penerbit <span class="text-rose-500">*</span>
                         </label>
-                        <select name="publisher" id="publisher"
-                                class="mt-1.5 block w-full rounded-lg border-slate-300 shadow-xs focus:ring-purple-600 focus:border-purple-600 text-sm">
-                            @foreach($publishers as $pub)
-                                <option value="{{ $pub->value }}" {{ old('publisher', $magazine?->publisher?->value ?? 'jurnalistik') === $pub->value ? 'selected' : '' }}>
-                                    {{ $pub->label() }}
-                                </option>
-                            @endforeach
-                        </select>
+                        @if($isPublisherLocked)
+                            <input type="hidden" name="publisher_id" value="{{ $magazine->publisher_id }}">
+                            <select id="publisher_id" disabled
+                                    class="mt-1.5 block w-full rounded-lg bg-slate-100 border-slate-300 text-slate-500 text-sm cursor-not-allowed">
+                                @foreach($publishers as $pub)
+                                    <option value="{{ $pub->id ?? $pub->value }}" {{ $selectedPubId == ($pub->id ?? $pub->value) ? 'selected' : '' }}>
+                                        {{ $pub->name ?? ($pub->label ? $pub->label() : $pub) }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p class="text-[11px] text-amber-700 font-medium mt-1 flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                Penerbit dikunci setelah kiriman diajukan. Tarik ke draf untuk mengubah penerbit tujuan.
+                            </p>
+                        @else
+                            <select name="publisher_id" id="publisher_id"
+                                    class="mt-1.5 block w-full rounded-lg border-slate-300 shadow-xs focus:ring-purple-600 focus:border-purple-600 text-sm">
+                                @foreach($publishers as $pub)
+                                    <option value="{{ $pub->id ?? $pub->value }}" {{ $selectedPubId == ($pub->id ?? $pub->value) ? 'selected' : '' }}>
+                                        {{ $pub->name ?? ($pub->label ? $pub->label() : $pub) }} {{ isset($pub->slug) && $pub->slug === 'umum' ? '(Bawaan Penulis Mandiri)' : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p class="text-[11px] text-slate-500 mt-1">
+                                Bawaan <strong>Umum</strong> untuk majalah karya siswa/guru. Pilih <strong>Chitra Vidya</strong> atau <strong>OSIS</strong> bila diterbitkan atas nama redaksi terkait.
+                            </p>
+                        @endif
+                        <x-input-error :messages="$errors->get('publisher_id')" class="mt-1" />
+                        <x-input-error :messages="$errors->get('publisher')" class="mt-1" />
                     </div>
 
                     <div>

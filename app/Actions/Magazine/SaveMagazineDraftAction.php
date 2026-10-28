@@ -6,6 +6,7 @@ use App\Enums\ContentStatus;
 use App\Enums\ConversionStatus;
 use App\Jobs\ConvertPdfToWebpJob;
 use App\Models\Magazine;
+use App\Models\Publisher;
 use App\Models\User;
 use App\Services\ImageProcessor;
 use App\Services\PdfProcessor;
@@ -58,9 +59,10 @@ class SaveMagazineDraftAction
             if (! empty($data['category_id'])) {
                 $magazine->category_id = $data['category_id'];
             }
-            if (! empty($data['publisher'])) {
-                $magazine->publisher = $data['publisher'];
-            }
+
+            // Resolve publisher_id
+            $magazine->publisher_id = $this->resolvePublisherId($data, $magazine);
+
             if (isset($data['description'])) {
                 $magazine->description = $data['description'];
             }
@@ -103,5 +105,32 @@ class SaveMagazineDraftAction
 
             return $magazine;
         });
+    }
+
+    protected function resolvePublisherId(array $data, ?Magazine $magazine): int
+    {
+        if ($magazine && in_array($magazine->status, [ContentStatus::Pending, ContentStatus::Published])) {
+            return $magazine->publisher_id;
+        }
+
+        if (! empty($data['publisher_id'])) {
+            return (int) $data['publisher_id'];
+        }
+
+        if (! empty($data['publisher'])) {
+            if (is_numeric($data['publisher'])) {
+                return (int) $data['publisher'];
+            }
+            $pubId = Publisher::where('slug', $data['publisher'])->value('id');
+            if ($pubId) {
+                return (int) $pubId;
+            }
+        }
+
+        if ($magazine && $magazine->publisher_id) {
+            return $magazine->publisher_id;
+        }
+
+        return (int) (Publisher::where('slug', 'umum')->value('id') ?? Publisher::value('id') ?? 1);
     }
 }

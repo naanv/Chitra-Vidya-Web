@@ -4,12 +4,15 @@ namespace App\Actions\Magazine;
 
 use App\Enums\ContentStatus;
 use App\Enums\ConversionStatus;
+use App\Jobs\ConvertPdfToWebpJob;
 use App\Models\Magazine;
+use App\Models\Publisher;
 use App\Models\ReviewLog;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\ImageProcessor;
 use App\Services\PdfProcessor;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -53,15 +56,19 @@ class PublishMagazineDirectlyAction
             $magazine->title = $data['title'];
             $magazine->edition = $data['edition'];
             $magazine->category_id = $data['category_id'];
-            $magazine->publisher = $data['publisher'];
+
+            // Resolve publisher_id
+            $publisherId = $this->resolvePublisherId($data, $magazine, $user);
+            $magazine->publisher_id = $publisherId;
+
             $magazine->description = $data['description'];
             $magazine->credit = $data['credit'] ?? null;
             $magazine->allow_download = (bool) ($data['allow_download'] ?? false);
             $magazine->originality_confirmed_at = $magazine->originality_confirmed_at ?? now();
-            $magazine->status = ContentStatus::Published;
-            $magazine->published_at = $data['published_at'] ?? now();
             $magazine->reviewed_by = $user->id;
             $magazine->reviewed_at = now();
+            $magazine->published_at = ! empty($data['published_at']) ? Carbon::parse($data['published_at']) : now();
+            $magazine->status = ContentStatus::Published;
 
             // Handle cover image
             if (isset($data['cover_image']) && $data['cover_image'] instanceof UploadedFile) {
@@ -95,17 +102,6 @@ class PublishMagazineDirectlyAction
 
             $magazine->save();
 
-            // Convert and publish pages
-            if ($hasNewPdf || $magazine->conversion_status !== ConversionStatus::Done) {
-                // Synchronous convert if publishing directly or dispatch job
-                $pages = $this->pdfProcessor->convert($magazine);
-                if (! empty($pages)) {
-                    $this->pdfProcessor->publishPages($magazine);
-                }
-            } else {
-                $this->pdfProcessor->publishPages($magazine);
-            }
-
             // Record review log
             ReviewLog::create([
                 'reviewable_type' => 'magazine',
@@ -113,18 +109,47 @@ class PublishMagazineDirectlyAction
                 'actor_id' => $user->id,
                 'from_status' => $fromStatus,
                 'to_status' => ContentStatus::Published,
-                'note' => 'Majalah diterbitkan langsung oleh redaksi/admin.',
+                'note' => 'Majalah diterbitkan langsung oleh editor/admin.',
             ]);
 
-            // Record audit log
-            AuditLogger::log(
-                $isNew ? 'magazine.created_and_published' : 'magazine.published_directly',
-                $magazine,
-                ['title' => $magazine->title, 'edition' => $magazine->edition],
-                $user
-            );
+            AuditLogger::log('magazine.published_directly', $magazine, [
+                'from' => $fromStatus->value,
+                'to' => ContentStatus::Published->value,
+                'publisher_id' => $publisherId,
+            ], $user);
+
+            if ($hasNewPdf) {
+                ConvertPdfToWebpJob::dispatch($magazine);
+            }
 
             return $magazine;
         });
+    }
+
+    protected function resolvePublisherId(array $data, ?Magazine $magazine, User $user): int
+    {
+        if (! empty($data['publisher_id'])) {
+            return (int) $data['publisher_id'];
+        }
+
+        if (! empty($data['publisher'])) {
+            if (is_numeric($data['publisher'])) {
+                return (int) $data['publisher'];
+            }
+            $pubId = Publisher::where('slug', $data['publisher'])->value('id');
+            if ($pubId) {
+                return (int) $pubId;
+            }
+        }
+
+        if ($magazine && $magazine->publisher_id) {
+            return $magazine->publisher_id;
+        }
+
+        if ($user->isEditor() && $user->publishers()->exists()) {
+            return (int) $user->publishers()->first()->id;
+        }
+
+        return (int) (Publisher::where('slug', 'umum')->value('id') ?? Publisher::value('id') ?? 1);
     }
 }

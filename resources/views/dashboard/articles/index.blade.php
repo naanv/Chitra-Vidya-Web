@@ -42,8 +42,9 @@
                 <div>
                     <select name="publisher" class="w-full text-xs border-gray-300 rounded-md focus:border-purple-600 focus:ring-purple-600">
                         <option value="">Semua Penerbit</option>
-                        <option value="jurnalistik" {{ request('publisher') === 'jurnalistik' ? 'selected' : '' }}>Jurnalistik</option>
-                        <option value="osis" {{ request('publisher') === 'osis' ? 'selected' : '' }}>OSIS</option>
+                        @foreach($publishers as $pub)
+                            <option value="{{ $pub->slug }}" {{ request('publisher') === $pub->slug ? 'selected' : '' }}>{{ $pub->name }}</option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -100,8 +101,8 @@
 
                                 <td class="py-3.5 px-4 whitespace-nowrap">
                                     <div class="flex flex-col gap-1">
-                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold w-fit {{ $article->publisher === \App\Enums\Publisher::Osis ? 'bg-sky-100 text-sky-800' : 'bg-purple-100 text-purple-800' }}">
-                                            {{ $article->publisher->shortLabel() }}
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold w-fit {{ $article->publisher?->isOsis() ? 'bg-sky-100 text-sky-800' : ($article->publisher?->isChitraVidya() ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-800') }}">
+                                            {{ $article->publisher?->name ?? 'Umum' }}
                                         </span>
                                         <span class="text-slate-600 text-[11px]">
                                             {{ $article->category->name ?? 'Tanpa Kategori' }}

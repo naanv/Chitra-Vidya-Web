@@ -8,6 +8,7 @@ use App\Http\Controllers\Dashboard\MagazineController;
 use App\Http\Controllers\Dashboard\MediaController;
 use App\Http\Controllers\Dashboard\MemberController;
 use App\Http\Controllers\Dashboard\MemberUnitController;
+use App\Http\Controllers\Dashboard\PublisherController;
 use App\Http\Controllers\Dashboard\ReviewQueueController;
 use App\Http\Controllers\Dashboard\SiteSettingController;
 use App\Http\Controllers\Dashboard\StyleguideController;
@@ -35,8 +36,10 @@ Route::middleware(['auth', 'two-factor'])->group(function () {
         Route::get('/', [ReviewQueueController::class, 'index'])->name('index');
         Route::get('/articles/{article}', [ReviewQueueController::class, 'showArticle'])->name('article');
         Route::post('/articles/{article}', [ReviewQueueController::class, 'reviewArticle'])->name('article.submit');
+        Route::post('/articles/{article}/transfer', [ReviewQueueController::class, 'transferArticle'])->name('article.transfer');
         Route::get('/magazines/{magazine}', [ReviewQueueController::class, 'showMagazine'])->name('magazine');
         Route::post('/magazines/{magazine}', [ReviewQueueController::class, 'reviewMagazine'])->name('magazine.submit');
+        Route::post('/magazines/{magazine}/transfer', [ReviewQueueController::class, 'transferMagazine'])->name('magazine.transfer');
     });
 
     // Manajemen Kategori (Editor & Admin)
@@ -48,6 +51,9 @@ Route::middleware(['auth', 'two-factor'])->group(function () {
     Route::post('/periods/copy-members', [AcademicPeriodController::class, 'copyMembers'])->name('periods.copy-members');
     Route::resource('units', MemberUnitController::class)->except(['create', 'show', 'edit', 'destroy']);
 
+    // Manajemen Penerbit & Penugasan Editor (Admin)
+    Route::resource('publishers', PublisherController::class)->only(['index', 'update']);
+
     // Manajemen Pengguna (Admin)
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
@@ -55,6 +61,10 @@ Route::middleware(['auth', 'two-factor'])->group(function () {
     Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.update-role');
     Route::post('/users/{user}/toggle-active', [UserController::class, 'toggleActive'])->name('users.toggle-active');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+
+    // Manajemen Penerbit & Penugasan Editor (Admin)
+    Route::get('/publishers', [PublisherController::class, 'index'])->name('publishers.index');
+    Route::put('/publishers/{publisher}', [PublisherController::class, 'update'])->name('publishers.update');
 
     // Pengaturan Situs (Admin)
     Route::get('/settings', [SiteSettingController::class, 'index'])->name('settings.index');

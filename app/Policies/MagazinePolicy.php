@@ -29,7 +29,19 @@ class MagazinePolicy
             return false;
         }
 
-        return $user->id === $magazine->user_id || $user->isEditor() || $user->isAdmin();
+        if ($user->id === $magazine->user_id) {
+            return true;
+        }
+
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        if ($user->isEditor()) {
+            return $user->canManagePublisher($magazine->publisher_id);
+        }
+
+        return false;
     }
 
     /**
@@ -45,8 +57,12 @@ class MagazinePolicy
      */
     public function update(User $user, Magazine $magazine): bool
     {
-        if ($user->isAdmin() || $user->isEditor()) {
+        if ($user->isAdmin()) {
             return true;
+        }
+
+        if ($user->isEditor()) {
+            return $user->canManagePublisher($magazine->publisher_id);
         }
 
         if ($user->id !== $magazine->user_id) {
@@ -64,6 +80,10 @@ class MagazinePolicy
     {
         if ($user->isAdmin()) {
             return true;
+        }
+
+        if ($user->isEditor()) {
+            return $user->canManagePublisher($magazine->publisher_id);
         }
 
         if ($user->id !== $magazine->user_id) {
@@ -86,7 +106,31 @@ class MagazinePolicy
      */
     public function review(User $user, Magazine $magazine): bool
     {
-        return $user->isEditor() || $user->isAdmin();
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        if ($user->isEditor()) {
+            return $user->canManagePublisher($magazine->publisher_id);
+        }
+
+        return false;
+    }
+
+    /**
+     * Determine whether the user can transfer publisher.
+     */
+    public function transferPublisher(User $user, Magazine $magazine): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        if ($user->isEditor()) {
+            return $user->canManagePublisher($magazine->publisher_id);
+        }
+
+        return false;
     }
 
     /**
@@ -100,7 +144,6 @@ class MagazinePolicy
             return true;
         }
 
-        // For public visitors: must be published AND allow_download must be enabled
-        return $magazine->status === ContentStatus::Published && (bool) $magazine->allow_download;
+        return $magazine->status === ContentStatus::Published && $magazine->allow_download;
     }
 }

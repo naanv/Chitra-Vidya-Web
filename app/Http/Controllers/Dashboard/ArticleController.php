@@ -7,12 +7,12 @@ use App\Actions\Article\RetractArticleAction;
 use App\Actions\Article\SaveArticleDraftAction;
 use App\Actions\Article\SubmitArticleAction;
 use App\Enums\CategoryType;
-use App\Enums\Publisher;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Article\StoreArticleRequest;
 use App\Http\Requests\Article\UpdateArticleRequest;
 use App\Models\Article;
 use App\Models\Category;
+use App\Models\Publisher;
 use App\Services\ImageProcessor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,11 +28,17 @@ class ArticleController extends Controller
     {
         $user = $request->user();
 
-        $query = Article::with(['category', 'user']);
+        $query = Article::with(['category', 'user', 'publisher']);
 
-        // Contributors only see their own articles
+        // Contributors only see their own articles; Editors see their own + assigned publishers' articles
         if ($user->isKontributor()) {
             $query->where('user_id', $user->id);
+        } elseif ($user->isEditor()) {
+            $assignedPublisherIds = $user->publishers()->pluck('publishers.id')->toArray();
+            $query->where(function ($q) use ($user, $assignedPublisherIds) {
+                $q->where('user_id', $user->id)
+                    ->orWhereIn('publisher_id', $assignedPublisherIds);
+            });
         }
 
         // Filters
@@ -41,7 +47,10 @@ class ArticleController extends Controller
         }
 
         if ($request->filled('publisher')) {
-            $query->where('publisher', $request->publisher);
+            $pubVal = $request->publisher;
+            $query->whereHas('publisher', function ($q) use ($pubVal) {
+                $q->where('slug', $pubVal)->orWhere('id', $pubVal);
+            });
         }
 
         if ($request->filled('category_id')) {
@@ -58,14 +67,15 @@ class ArticleController extends Controller
 
         $articles = $query->latest('updated_at')->paginate(15)->withQueryString();
         $categories = Category::where('type', CategoryType::Berita)->orderBy('sort_order')->get();
+        $publishers = Publisher::active()->orderBy('sort_order')->get();
 
-        return view('dashboard.articles.index', compact('articles', 'categories'));
+        return view('dashboard.articles.index', compact('articles', 'categories', 'publishers'));
     }
 
     public function create(Request $request): View
     {
         $categories = Category::where('type', CategoryType::Berita)->orderBy('sort_order')->get();
-        $publishers = Publisher::cases();
+        $publishers = Publisher::active()->orderBy('sort_order')->get();
 
         return view('dashboard.articles.create', compact('categories', 'publishers'));
     }
@@ -110,7 +120,7 @@ class ArticleController extends Controller
         $this->authorize('update', $article);
 
         $categories = Category::where('type', CategoryType::Berita)->orderBy('sort_order')->get();
-        $publishers = Publisher::cases();
+        $publishers = Publisher::active()->orderBy('sort_order')->get();
         $reviewLogs = $article->reviewLogs()->with('actor')->latest('created_at')->get();
 
         return view('dashboard.articles.edit', compact('article', 'categories', 'publishers', 'reviewLogs'));

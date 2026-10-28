@@ -7,6 +7,7 @@ use App\Enums\ConversionStatus;
 use App\Enums\UserRole;
 use App\Jobs\ConvertPdfToWebpJob;
 use App\Models\Magazine;
+use App\Models\Publisher;
 use App\Models\ReviewLog;
 use App\Models\User;
 use App\Notifications\PendingSubmissionNotification;
@@ -69,7 +70,11 @@ class SubmitMagazineAction
             $magazine->title = $data['title'];
             $magazine->edition = $data['edition'];
             $magazine->category_id = $data['category_id'];
-            $magazine->publisher = $data['publisher'];
+
+            // Resolve publisher_id
+            $publisherId = $this->resolvePublisherId($data, $magazine);
+            $magazine->publisher_id = $publisherId;
+
             $magazine->description = $data['description'];
             $magazine->credit = $data['credit'] ?? null;
             $magazine->allow_download = (bool) ($data['allow_download'] ?? false);
@@ -118,26 +123,62 @@ class SubmitMagazineAction
                 'note' => 'Majalah dikirimkan untuk ditinjau redaksi.',
             ]);
 
-            // Record audit log
-            AuditLogger::log(
-                $isNew ? 'magazine.created_and_submitted' : 'magazine.submitted',
-                $magazine,
-                ['title' => $magazine->title, 'edition' => $magazine->edition]
-            );
+            AuditLogger::log('magazine.submitted', $magazine, [
+                'from' => $fromStatus->value,
+                'to' => ContentStatus::Pending->value,
+                'publisher_id' => $publisherId,
+            ], $user);
 
-            if ($hasNewPdf || $magazine->conversion_status !== ConversionStatus::Done) {
-                ConvertPdfToWebpJob::dispatch($magazine);
+            // Notify Editors for assigned publisher or Admins if publisher has no editors
+            $targetEditors = User::where('role', UserRole::Editor)
+                ->where('is_active', true)
+                ->whereHas('publishers', fn ($q) => $q->where('publishers.id', $publisherId))
+                ->get();
+
+            if ($targetEditors->isEmpty()) {
+                $recipients = User::where('role', UserRole::Admin)
+                    ->where('is_active', true)
+                    ->get();
+            } else {
+                $recipients = $targetEditors;
             }
 
-            // Notify editors and admins
-            $editors = User::whereIn('role', [UserRole::Editor, UserRole::Admin])
-                ->where('is_active', true)
-                ->get();
-            if ($editors->isNotEmpty()) {
-                Notification::send($editors, new PendingSubmissionNotification($magazine, $user));
+            if ($recipients->isNotEmpty()) {
+                Notification::send($recipients, new PendingSubmissionNotification($magazine, $user));
+            }
+
+            if ($hasNewPdf) {
+                ConvertPdfToWebpJob::dispatch($magazine);
             }
 
             return $magazine;
         });
+    }
+
+    protected function resolvePublisherId(array $data, ?Magazine $magazine): int
+    {
+        if ($magazine && in_array($magazine->status, [ContentStatus::Pending, ContentStatus::Published])) {
+            return $magazine->publisher_id;
+        }
+
+        if (! empty($data['publisher_id'])) {
+            return (int) $data['publisher_id'];
+        }
+
+        if (! empty($data['publisher'])) {
+            if (is_numeric($data['publisher'])) {
+                return (int) $data['publisher'];
+            }
+            $pubId = Publisher::where('slug', $data['publisher'])->value('id');
+            if ($pubId) {
+                return (int) $pubId;
+            }
+        }
+
+        if ($magazine && $magazine->publisher_id) {
+            return $magazine->publisher_id;
+        }
+
+        return (int) (Publisher::where('slug', 'umum')->value('id') ?? Publisher::value('id') ?? 1);
     }
 }

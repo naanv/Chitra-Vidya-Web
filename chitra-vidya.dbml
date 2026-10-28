@@ -34,9 +34,9 @@ Enum content_status {
   archived
 }
 
-Enum publisher {
-  jurnalistik
-  osis
+Enum email_code_purpose {
+  register
+  login
 }
 
 Enum category_type {
@@ -82,6 +82,32 @@ Table users {
   Note: 'Siswa dan guru berbagi peran kontributor; dibedakan oleh tipe_akun.'
 }
 
+Table publishers {
+  id bigint [pk, increment]
+  name varchar(120) [not null, note: 'Chitra Vidya (Ekstrakurikuler Jurnalistik), OSIS TJ STAR, atau Umum']
+  slug varchar(100) [not null, unique]
+  description text [null]
+  logo varchar(255) [null, note: 'Chitra Vidya dan OSIS: disalin dari resources/brand; Umum: kosong (tampil teks)']
+  sort_order int [not null, default: 0]
+  is_active boolean [not null, default: true]
+  created_at timestamp
+  updated_at timestamp
+
+  Note: 'Tiga baris awal: Chitra Vidya, OSIS TJ STAR, Umum. Umum adalah pilihan bawaan kontributor. Kategori tidak terikat penerbit.'
+}
+
+Table publisher_user {
+  id bigint [pk, increment]
+  publisher_id bigint [not null]
+  user_id bigint [not null]
+
+  indexes {
+    (publisher_id, user_id) [unique]
+  }
+
+  Note: 'Penugasan editor ke penerbit. Editor hanya meninjau dan menerbitkan konten penerbit yang ditugaskan. Admin melihat semua.'
+}
+
 Table categories {
   id bigint [pk, increment]
   name varchar(80) [not null]
@@ -97,7 +123,7 @@ Table articles {
   user_id bigint [not null]
   category_id bigint [null, note: 'nullable: draft boleh belum lengkap']
   reviewed_by bigint [null]
-  publisher publisher [not null, default: 'jurnalistik']
+  publisher_id bigint [not null, note: 'dipilih penulis (bawaan: Umum); dikunci setelah dikirim; editor/admin bisa memindahkan (tercatat)']
   title varchar(150) [not null]
   slug varchar(190) [not null, unique, note: 'dikunci setelah terbit']
   excerpt text [null]
@@ -120,7 +146,7 @@ Table articles {
   indexes {
     (status, published_at)
     (category_id)
-    (publisher, status, published_at)
+    (publisher_id, status, published_at)
   }
 }
 
@@ -129,7 +155,7 @@ Table magazines {
   user_id bigint [not null]
   category_id bigint [null]
   reviewed_by bigint [null]
-  publisher publisher [not null, default: 'jurnalistik']
+  publisher_id bigint [not null, note: 'dipilih penulis (bawaan: Umum); dikunci setelah dikirim; editor/admin bisa memindahkan (tercatat)']
   title varchar(150) [not null]
   slug varchar(190) [not null, unique]
   edition varchar(80) [null]
@@ -152,7 +178,7 @@ Table magazines {
 
   indexes {
     (status, published_at)
-    (publisher, status, published_at)
+    (publisher_id, status, published_at)
   }
 
   Note: 'Halaman flipbook = gambar WebP hasil konversi queue, bukan PDF asli.'
@@ -241,8 +267,8 @@ Table site_settings {
   updated_at timestamp
 
   Note: '''
-  Kunci antara lain: site_name, publisher_name, school_name, osis_name,
-  school_url, logo_chitravidya, logo_osis, logo_sekolah, invite_code.
+  Kunci antara lain: site_name, school_name, osis_name, school_url,
+  logo_chitravidya, logo_osis, logo_sekolah, registration_open.
   '''
 }
 
@@ -263,15 +289,51 @@ Table audit_logs {
   }
 }
 
+Table email_codes {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  purpose email_code_purpose [not null]
+  code_hash varchar(255) [not null, note: 'kode 6 digit tidak pernah disimpan polos']
+  expires_at timestamp [not null, note: '10 menit']
+  attempts int [not null, default: 0, note: 'hangus setelah 5 kali salah']
+  consumed_at timestamp [null]
+  created_at timestamp
+
+  indexes {
+    (user_id, purpose)
+  }
+
+  Note: 'Verifikasi email saat daftar dan kode login perangkat baru untuk editor/admin.'
+}
+
+Table trusted_devices {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  token_hash varchar(255) [not null, unique]
+  user_agent varchar(255) [null]
+  last_used_at timestamp [null]
+  expires_at timestamp [not null, note: '30 hari']
+  created_at timestamp
+
+  Note: 'Hanya editor dan admin. Cookie acak di browser, disimpan sebagai hash.'
+}
+
 // ---------- Relasi ----------
+
+Ref: publisher_user.publisher_id > publishers.id [delete: cascade]
+Ref: publisher_user.user_id > users.id [delete: cascade]
+Ref: articles.publisher_id > publishers.id [delete: restrict]
+Ref: magazines.publisher_id > publishers.id [delete: restrict]
+Ref: email_codes.user_id > users.id [delete: cascade]
+Ref: trusted_devices.user_id > users.id [delete: cascade]
 
 Ref: articles.user_id > users.id [delete: restrict]
 Ref: articles.reviewed_by > users.id [delete: set null]
-Ref: articles.category_id > categories.id [delete: set null]
+Ref: articles.category_id > categories.id [delete: restrict]
 
 Ref: magazines.user_id > users.id [delete: restrict]
 Ref: magazines.reviewed_by > users.id [delete: set null]
-Ref: magazines.category_id > categories.id [delete: set null]
+Ref: magazines.category_id > categories.id [delete: restrict]
 
 Ref: media_files.user_id > users.id [delete: restrict]
 Ref: media_files.article_id > articles.id [delete: set null]

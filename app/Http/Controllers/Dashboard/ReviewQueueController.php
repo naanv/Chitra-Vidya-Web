@@ -8,12 +8,15 @@ use App\Actions\Article\RequestRevisionAction;
 use App\Actions\Magazine\ApproveMagazineAction;
 use App\Actions\Magazine\RejectMagazineAction;
 use App\Actions\Magazine\RequestRevisionMagazineAction;
+use App\Actions\Review\TransferPublisherAction;
 use App\Enums\ContentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Article\ReviewArticleRequest;
 use App\Http\Requests\Magazine\ReviewMagazineRequest;
+use App\Http\Requests\Review\TransferPublisherRequest;
 use App\Models\Article;
 use App\Models\Magazine;
+use App\Models\Publisher;
 use App\Services\PdfProcessor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,15 +26,25 @@ class ReviewQueueController extends Controller
 {
     public function index(Request $request): View
     {
-        $pendingArticles = Article::with(['user', 'category'])
-            ->where('status', ContentStatus::Pending)
-            ->latest('updated_at')
-            ->paginate(10, ['*'], 'articles_page');
+        $user = $request->user();
 
-        $pendingMagazines = Magazine::with(['user', 'category'])
+        $articlesQuery = Article::with(['user', 'category', 'publisher'])
             ->where('status', ContentStatus::Pending)
-            ->latest('updated_at')
-            ->paginate(10, ['*'], 'magazines_page');
+            ->oldest('updated_at');
+
+        $magazinesQuery = Magazine::with(['user', 'category', 'publisher'])
+            ->where('status', ContentStatus::Pending)
+            ->oldest('updated_at');
+
+        // PRD 1.4: Editor only sees assigned publishers. Admin sees all (including publishers without editors).
+        if ($user->isEditor()) {
+            $assignedPublisherIds = $user->publishers()->pluck('publishers.id')->toArray();
+            $articlesQuery->whereIn('publisher_id', $assignedPublisherIds);
+            $magazinesQuery->whereIn('publisher_id', $assignedPublisherIds);
+        }
+
+        $pendingArticles = $articlesQuery->paginate(10, ['*'], 'articles_page');
+        $pendingMagazines = $magazinesQuery->paginate(10, ['*'], 'magazines_page');
 
         return view('dashboard.review.index', compact('pendingArticles', 'pendingMagazines'));
     }
@@ -40,10 +53,11 @@ class ReviewQueueController extends Controller
     {
         $this->authorize('review', $article);
 
-        $article->load(['user', 'category']);
+        $article->load(['user', 'category', 'publisher']);
         $reviewLogs = $article->reviewLogs()->with('actor')->latest('created_at')->get();
+        $publishers = Publisher::active()->orderBy('sort_order')->get();
 
-        return view('dashboard.review.article', compact('article', 'reviewLogs'));
+        return view('dashboard.review.article', compact('article', 'reviewLogs', 'publishers'));
     }
 
     public function reviewArticle(
@@ -75,15 +89,30 @@ class ReviewQueueController extends Controller
         return redirect()->route('dashboard.review.index')->with('status', $message);
     }
 
+    public function transferArticle(
+        TransferPublisherRequest $request,
+        Article $article,
+        TransferPublisherAction $action
+    ): RedirectResponse {
+        $this->authorize('transferPublisher', $article);
+
+        $newPublisher = Publisher::findOrFail($request->validated('publisher_id'));
+        $action->execute($article, $request->user(), $newPublisher, $request->validated('note'));
+
+        return redirect()->route('dashboard.review.index')
+            ->with('status', "Kiriman artikel berhasil dipindahkan ke penerbit {$newPublisher->name}.");
+    }
+
     public function showMagazine(Magazine $magazine, PdfProcessor $pdfProcessor): View
     {
         $this->authorize('review', $magazine);
 
-        $magazine->load(['user', 'category']);
+        $magazine->load(['user', 'category', 'publisher']);
         $reviewLogs = $magazine->reviewLogs()->with('actor')->latest('created_at')->get();
         $pages = $pdfProcessor->getPageUrls($magazine);
+        $publishers = Publisher::active()->orderBy('sort_order')->get();
 
-        return view('dashboard.review.magazine', compact('magazine', 'reviewLogs', 'pages'));
+        return view('dashboard.review.magazine', compact('magazine', 'reviewLogs', 'pages', 'publishers'));
     }
 
     public function reviewMagazine(
@@ -113,5 +142,19 @@ class ReviewQueueController extends Controller
         }
 
         return redirect()->route('dashboard.review.index')->with('status', $message);
+    }
+
+    public function transferMagazine(
+        TransferPublisherRequest $request,
+        Magazine $magazine,
+        TransferPublisherAction $action
+    ): RedirectResponse {
+        $this->authorize('transferPublisher', $magazine);
+
+        $newPublisher = Publisher::findOrFail($request->validated('publisher_id'));
+        $action->execute($magazine, $request->user(), $newPublisher, $request->validated('note'));
+
+        return redirect()->route('dashboard.review.index')
+            ->with('status', "Kiriman majalah berhasil dipindahkan ke penerbit {$newPublisher->name}.");
     }
 }

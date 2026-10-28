@@ -50,6 +50,8 @@ class MagazineReviewWorkflowTest extends TestCase
             'page_count' => 2,
         ]);
 
+        $editor->publishers()->sync([$magazine->publisher_id]);
+
         // Place stub pages in private storage
         Storage::disk('private')->put("magazines/{$magazine->id}/pages/page-1.webp", 'page1');
         Storage::disk('private')->put("magazines/{$magazine->id}/pages/page-2.webp", 'page2');
@@ -96,6 +98,8 @@ class MagazineReviewWorkflowTest extends TestCase
             'pdf_path' => 'magazines/test.pdf',
         ]);
 
+        $editor->publishers()->sync([$magazine->publisher_id]);
+
         $response = $this->actingAs($editor)->post(route('dashboard.review.magazine.submit', $magazine), [
             'action' => 'revision',
             'note' => 'Mohon tambahkan daftar redaksi dan perbaiki resolusi foto di halaman 4.',
@@ -131,6 +135,8 @@ class MagazineReviewWorkflowTest extends TestCase
             'pdf_path' => 'magazines/test.pdf',
         ]);
 
+        $editor->publishers()->sync([$magazine->publisher_id]);
+
         $response = $this->actingAs($editor)->post(route('dashboard.review.magazine.submit', $magazine), [
             'action' => 'revision',
             'note' => '',
@@ -155,6 +161,8 @@ class MagazineReviewWorkflowTest extends TestCase
             'status' => ContentStatus::Pending,
             'pdf_path' => 'magazines/test.pdf',
         ]);
+
+        $editor->publishers()->sync([$magazine->publisher_id]);
 
         $response = $this->actingAs($editor)->post(route('dashboard.review.magazine.submit', $magazine), [
             'action' => 'reject',

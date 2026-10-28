@@ -29,8 +29,17 @@ class ArticlePolicy
             return true;
         }
 
-        // Editors and Admins can view any content
-        return $user->role->canPublishDirectly();
+        // Admin can view all
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        // Editor can only view if assigned to the content's publisher
+        if ($user->isEditor()) {
+            return $user->canManagePublisher($article->publisher_id);
+        }
+
+        return false;
     }
 
     public function create(User $user): bool
@@ -40,9 +49,14 @@ class ArticlePolicy
 
     public function update(User $user, Article $article): bool
     {
-        // Editor and Admin can edit any article
-        if ($user->role->canPublishDirectly()) {
+        // Admin can edit any article
+        if ($user->isAdmin()) {
             return true;
+        }
+
+        // Editor can edit content of their assigned publisher
+        if ($user->isEditor()) {
+            return $user->canManagePublisher($article->publisher_id);
         }
 
         // Contributor rules:
@@ -75,13 +89,38 @@ class ArticlePolicy
 
     public function review(User $user, Article $article): bool
     {
-        return $user->role->canPublishDirectly();
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        if ($user->isEditor()) {
+            return $user->canManagePublisher($article->publisher_id);
+        }
+
+        return false;
+    }
+
+    public function transferPublisher(User $user, Article $article): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        if ($user->isEditor()) {
+            return $user->canManagePublisher($article->publisher_id);
+        }
+
+        return false;
     }
 
     public function delete(User $user, Article $article): bool
     {
-        if ($user->role->canPublishDirectly()) {
+        if ($user->isAdmin()) {
             return true;
+        }
+
+        if ($user->isEditor()) {
+            return $user->canManagePublisher($article->publisher_id);
         }
 
         if ($user->id !== $article->user_id) {

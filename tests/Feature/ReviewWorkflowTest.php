@@ -43,6 +43,8 @@ class ReviewWorkflowTest extends TestCase
             'status' => ContentStatus::Pending,
             'originality_confirmed_at' => now(),
         ]);
+
+        $this->editor->publishers()->sync([$this->article->publisher_id]);
     }
 
     public function test_editor_can_approve_article(): void

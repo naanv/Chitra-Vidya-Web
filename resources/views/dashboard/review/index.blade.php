@@ -43,10 +43,13 @@
                                     <p class="text-slate-500 text-[11px] line-clamp-1 mt-0.5">{{ $article->excerpt }}</p>
                                 </td>
                                 <td class="py-3.5 px-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold {{ $article->publisher === \App\Enums\Publisher::Osis ? 'bg-sky-100 text-sky-800' : 'bg-purple-100 text-purple-800' }}">
-                                        {{ $article->publisher->shortLabel() }}
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold {{ $article->publisher?->isOsis() ? 'bg-sky-100 text-sky-800' : ($article->publisher?->isChitraVidya() ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-800') }}">
+                                        {{ $article->publisher?->name ?? 'Umum' }}
                                     </span>
                                     <span class="text-slate-600 text-xs ml-1">{{ $article->category->name ?? 'Tanpa Kategori' }}</span>
+                                    @if(auth()->user()->isAdmin() && $article->publisher && $article->publisher->editors->isEmpty())
+                                        <span class="block text-[9px] text-amber-700 font-medium">Tanpa editor penerbit</span>
+                                    @endif
                                 </td>
                                 <td class="py-3.5 px-4 whitespace-nowrap">
                                     <div class="text-slate-900 font-medium">{{ $article->user->name }}</div>
@@ -109,10 +112,13 @@
                                     <p class="text-purple-700 text-[11px] font-medium mt-0.5">{{ $mag->edition }}</p>
                                 </td>
                                 <td class="py-3.5 px-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold {{ $mag->publisher === \App\Enums\Publisher::Osis ? 'bg-sky-100 text-sky-800' : 'bg-purple-100 text-purple-800' }}">
-                                        {{ $mag->publisher->shortLabel() }}
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold {{ $mag->publisher?->isOsis() ? 'bg-sky-100 text-sky-800' : ($mag->publisher?->isChitraVidya() ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-800') }}">
+                                        {{ $mag->publisher?->name ?? 'Umum' }}
                                     </span>
                                     <span class="text-slate-600 text-xs ml-1">{{ $mag->category->name ?? 'Tanpa Kategori' }}</span>
+                                    @if(auth()->user()->isAdmin() && $mag->publisher && $mag->publisher->editors->isEmpty())
+                                        <span class="block text-[9px] text-amber-700 font-medium">Tanpa editor penerbit</span>
+                                    @endif
                                 </td>
                                 <td class="py-3.5 px-4 whitespace-nowrap">
                                     <div class="text-slate-900 font-medium">{{ $mag->user->name }}</div>

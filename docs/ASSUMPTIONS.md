@@ -55,6 +55,10 @@ PRD bagian 25 mengharuskan nada warna ungu merek diambil langsung dari hasil *co
    - Setelah artikel berstatus `published`, slug dikunci total dari perubahan oleh kontributor maupun editor, dan hanya dapat disunting oleh Admin.
 5. **Kebijakan Retensi Berkas Media Yatim**:
    - Command Artisan `media:prune-orphans` akan dijadwalkan berjalan harian untuk membersihkan data dan file fisik di `media_files` yang memiliki `article_id = null` dan berumur lebih dari 24 jam.
+6. **Pemetaan Rollback Penerbit (`down()`)**:
+   - Pada skema lama (PRD v1.3), kolom `publisher` hanya berupa enum `['jurnalistik', 'osis']`.
+   - Pada skema baru PRD v1.4, diperkenalkan entitas `publishers` dinamis termasuk penerbit ketiga yaitu `Umum` (slug: `umum`).
+   - Karena data berpenerbit `Umum` tidak memiliki padanan di enum lama, maka saat migrasi di-rollback (`down()`), seluruh data berpenerbit `Umum` dipetakan secara aman ke `'jurnalistik'` (nilai bawaan skema lama) agar eksekusi `down()` tidak gagal atau menimbulkan eror integritas data.
 
 ---
 

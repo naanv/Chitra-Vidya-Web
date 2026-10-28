@@ -45,8 +45,8 @@
                 <!-- Overview Card -->
                 <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider {{ $magazine->publisher->value === 'jurnalistik' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800' }}">
-                            {{ $magazine->publisher->label() }}
+                        <span class="px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider {{ $magazine->publisher?->isOsis() ? 'bg-sky-100 text-sky-800' : ($magazine->publisher?->isChitraVidya() ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-800') }}">
+                            {{ $magazine->publisher?->name ?? 'Umum' }}
                         </span>
                         <span class="px-2.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-semibold">
                             {{ $magazine->category->name ?? 'Tanpa Kategori' }}
@@ -151,6 +151,44 @@
                     </div>
                 </div>
 
+                @can('transferPublisher', $magazine)
+                    <!-- Pemindahan Penerbit -->
+                    <div class="bg-white p-5 rounded-xl border border-purple-200 shadow-xs space-y-3" x-data="{ openTransfer: false }">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-xs font-bold text-purple-900 uppercase tracking-wider">Pindahkan Penerbit</h3>
+                                <p class="text-[11px] text-slate-500">Pindahkan kiriman ini ke antrean penerbit lain.</p>
+                            </div>
+                            <button type="button" @click="openTransfer = !openTransfer" class="px-2.5 py-1 text-xs font-bold rounded bg-purple-100 text-purple-800 hover:bg-purple-200">
+                                <span x-show="!openTransfer">Pindah</span>
+                                <span x-show="openTransfer">Batal</span>
+                            </button>
+                        </div>
+
+                        <form x-show="openTransfer" x-cloak action="{{ route('dashboard.review.magazine.transfer', $magazine) }}" method="POST" class="space-y-3 pt-3 border-t border-purple-100">
+                            @csrf
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700">Penerbit Tujuan <span class="text-rose-500">*</span></label>
+                                <select name="publisher_id" required class="mt-1 block w-full text-xs rounded border-slate-300 focus:border-purple-600 focus:ring-purple-600">
+                                    <option value="">-- Pilih Penerbit Tujuan --</option>
+                                    @foreach($publishers as $pub)
+                                        @if($pub->id !== $magazine->publisher_id)
+                                            <option value="{{ $pub->id }}">{{ $pub->name }}</option>
+                                        @endif
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700">Catatan Pemindahan <span class="text-rose-500">*</span></label>
+                                <textarea name="note" required rows="2" class="mt-1 block w-full text-xs rounded border-slate-300 focus:border-purple-600 focus:ring-purple-600" placeholder="Alasan pemindahan penerbit (wajib dicatat di riwayat)..."></textarea>
+                            </div>
+                            <button type="submit" class="w-full py-2 px-3 text-xs font-bold text-white bg-purple-700 hover:bg-purple-800 rounded shadow">
+                                Konfirmasi Pindah Penerbit
+                            </button>
+                        </form>
+                    </div>
+                @endcan
+
                 <!-- Decision Form Card -->
                 <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
                     <h3 class="text-sm font-bold text-slate-900">Keputusan Peninjauan</h3>
@@ -212,6 +250,48 @@
                         </div>
                     </form>
                 </div>
+
+                <!-- Transfer Publisher Box -->
+                @can('transferPublisher', $magazine)
+                    <div class="bg-white p-5 rounded-xl border border-purple-200 shadow-xs space-y-3" x-data="{ openTransfer: false }">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-purple-900 uppercase tracking-wider">Pindahkan Penerbit</h3>
+                            <button type="button" @click="openTransfer = !openTransfer" class="text-xs font-semibold text-purple-700 hover:text-purple-900 underline">
+                                <span x-show="!openTransfer">+ Pindahkan ke Penerbit Lain</span>
+                                <span x-show="openTransfer">- Batal</span>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-500">
+                            Pindahkan majalah ini ke antrean penerbit lain dengan catatan wajib. Kiriman akan masuk antrean penerbit baru.
+                        </p>
+
+                        <div x-show="openTransfer" x-cloak class="pt-3 border-t border-purple-100 space-y-3">
+                            <form action="{{ route('dashboard.review.magazine.transfer', $magazine) }}" method="POST" class="space-y-3">
+                                @csrf
+                                <div>
+                                    <label for="mag_target_publisher_id" class="block text-xs font-bold text-slate-700">Penerbit Tujuan *</label>
+                                    <select id="mag_target_publisher_id" name="publisher_id" required class="mt-1 block w-full text-xs rounded-md border-gray-300 focus:border-purple-600 focus:ring-purple-600">
+                                        <option value="">-- Pilih Penerbit Tujuan --</option>
+                                        @foreach($publishers as $pub)
+                                            @if($pub->id !== $magazine->publisher_id)
+                                                <option value="{{ $pub->id }}">{{ $pub->name }} ({{ $pub->slug }})</option>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="mag_transfer_note" class="block text-xs font-bold text-slate-700">Catatan Pemindahan *</label>
+                                    <textarea id="mag_transfer_note" name="note" rows="2" required
+                                              class="mt-1 block w-full text-xs border-gray-300 rounded-md focus:border-purple-600 focus:ring-purple-600"
+                                              placeholder="Tulis alasan pemindahan penerbit..."></textarea>
+                                </div>
+                                <button type="submit" class="w-full py-2 px-3 text-xs font-bold text-white bg-purple-700 hover:bg-purple-800 rounded-md shadow-sm transition">
+                                    Konfirmasi Pindah Penerbit
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                @endcan
             </div>
         </div>
     </div>

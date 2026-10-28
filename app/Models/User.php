@@ -6,6 +6,7 @@ use App\Enums\AccountType;
 use App\Enums\ContentStatus;
 use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -74,6 +75,26 @@ class User extends Authenticatable
     public function reviewLogs(): HasMany
     {
         return $this->hasMany(ReviewLog::class, 'actor_id');
+    }
+
+    public function publishers(): BelongsToMany
+    {
+        return $this->belongsToMany(Publisher::class, 'publisher_user')->withTimestamps();
+    }
+
+    public function canManagePublisher(Publisher|int $publisher): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        if (! $this->isEditor()) {
+            return false;
+        }
+
+        $publisherId = $publisher instanceof Publisher ? $publisher->id : $publisher;
+
+        return $this->publishers()->where('publishers.id', $publisherId)->exists();
     }
 
     public function isKontributor(): bool

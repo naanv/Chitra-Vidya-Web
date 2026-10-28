@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Public;
 
 use App\Enums\CategoryType;
-use App\Enums\Publisher;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Magazine;
+use App\Models\Publisher;
 use App\Services\PdfProcessor;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,11 +19,16 @@ class MagazineController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Magazine::published()->with(['category', 'user']);
+        $query = Magazine::published()->with(['category', 'user', 'publisher']);
 
         // Filter by publisher
-        if ($request->filled('publisher') && Publisher::tryFrom($request->input('publisher'))) {
-            $query->byPublisher($request->input('publisher'));
+        $selectedPublisher = null;
+        if ($request->filled('publisher')) {
+            $pub = Publisher::where('slug', $request->publisher)->first();
+            if ($pub) {
+                $selectedPublisher = $pub->slug;
+                $query->where('publisher_id', $pub->id);
+            }
         }
 
         // Filter by category
@@ -44,67 +49,44 @@ class MagazineController extends Controller
 
         $magazines = $query->latest('published_at')->paginate(9)->withQueryString();
         $categories = Category::where('type', CategoryType::Majalah)->orderBy('sort_order')->get();
+        $publishers = Publisher::active()->orderBy('sort_order')->get();
 
-        return view('public.magazines.index', compact('magazines', 'categories'));
+        return view('public.magazines.index', compact('magazines', 'categories', 'publishers', 'selectedPublisher'));
     }
 
     public function show(string $slug, PdfProcessor $pdfProcessor): View
     {
         $magazine = Magazine::where('slug', $slug)
-            ->with(['category', 'user', 'reviewLogs.actor'])
+            ->with(['category', 'user', 'publisher', 'reviewLogs.actor'])
             ->firstOrFail();
 
         $this->authorize('view', $magazine);
 
         $pages = $pdfProcessor->getPageUrls($magazine);
 
-        // Other published magazines
         $relatedMagazines = Magazine::published()
             ->where('id', '!=', $magazine->id)
             ->latest('published_at')
-            ->take(3)
+            ->take(4)
             ->get();
 
         return view('public.magazines.show', compact('magazine', 'pages', 'relatedMagazines'));
     }
 
-    /**
-     * Download original magazine PDF securely via X-Accel-Redirect.
-     */
-    public function download(string $slug): Response|StreamedResponse
+    public function download(string $slug): StreamedResponse|Response
     {
         $magazine = Magazine::where('slug', $slug)->firstOrFail();
 
         $this->authorize('download', $magazine);
 
-        $pdfRelativePath = $magazine->pdf_path;
-        if (empty($pdfRelativePath) || ! Storage::disk('private')->exists($pdfRelativePath)) {
-            abort(404, 'Berkas PDF majalah tidak ditemukan di penyimpanan server.');
+        if (! $magazine->pdf_path || ! Storage::disk('private')->exists($magazine->pdf_path)) {
+            abort(404, 'Berkas PDF majalah tidak ditemukan.');
         }
 
-        $filename = Str::slug($magazine->title).'.pdf';
-        $fullPath = Storage::disk('private')->path($pdfRelativePath);
+        $downloadFilename = Str::slug($magazine->title).'-'.Str::slug($magazine->edition ?? 'edisi').'.pdf';
 
-        // Production Nginx X-Accel-Redirect support
-        $serverSoftware = request()->server('SERVER_SOFTWARE', '');
-        $isNginx = str_contains(strtolower($serverSoftware), 'nginx');
-
-        if ($isNginx && ! app()->environment('testing')) {
-            $internalUri = '/internal-private-magazines/'.basename($pdfRelativePath);
-
-            return response('', 200, [
-                'X-Accel-Redirect' => $internalUri,
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'attachment; filename="'.$filename.'"',
-                'X-Content-Type-Options' => 'nosniff',
-                'Cache-Control' => 'private, no-cache, no-store, must-revalidate',
-            ]);
-        }
-
-        // Standard streamed download for testing/dev
-        return Storage::disk('private')->download($pdfRelativePath, $filename, [
+        return Storage::disk('private')->download($magazine->pdf_path, $downloadFilename, [
             'Content-Type' => 'application/pdf',
-            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 }

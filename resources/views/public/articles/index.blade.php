@@ -34,21 +34,19 @@
                     @endif
                 </div>
 
-                <!-- Publisher Filter Pills (Jurnalistik vs OSIS) -->
+                <!-- Publisher Filter Pills -->
                 <div class="flex items-center gap-2 pt-1 flex-wrap">
                     <span class="text-xs font-bold text-slate-500 mr-1">Penerbit:</span>
                     <a href="{{ route('articles.index', array_merge(request()->except('publisher', 'page'), [])) }}" 
                        class="px-3 py-1 rounded-full text-xs font-bold transition {{ !request('publisher') ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100' }}">
                         Semua
                     </a>
-                    <a href="{{ route('articles.index', array_merge(request()->except('page'), ['publisher' => 'jurnalistik'])) }}" 
-                       class="px-3 py-1 rounded-full text-xs font-bold transition {{ request('publisher') === 'jurnalistik' ? 'bg-purple-700 text-white' : 'bg-white text-slate-700 border border-slate-200 hover:bg-purple-50' }}">
-                        Jurnalistik (Chitra Vidya)
-                    </a>
-                    <a href="{{ route('articles.index', array_merge(request()->except('page'), ['publisher' => 'osis'])) }}" 
-                       class="px-3 py-1 rounded-full text-xs font-bold transition {{ request('publisher') === 'osis' ? 'bg-sky-600 text-white' : 'bg-white text-slate-700 border border-slate-200 hover:bg-sky-50' }}">
-                        OSIS TJ STAR
-                    </a>
+                    @foreach($publishers as $pub)
+                        <a href="{{ route('articles.index', array_merge(request()->except('page'), ['publisher' => $pub->slug])) }}" 
+                           class="px-3 py-1 rounded-full text-xs font-bold transition {{ request('publisher') === $pub->slug ? ($pub->isOsis() ? 'bg-sky-600 text-white' : ($pub->isChitraVidya() ? 'bg-purple-700 text-white' : 'bg-slate-800 text-white')) : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100' }}">
+                            {{ $pub->name }}
+                        </a>
+                    @endforeach
                 </div>
             </form>
         </div>
@@ -66,8 +64,8 @@
                             @else
                                 <div class="w-full h-full flex items-center justify-center text-slate-400 font-bold">Chitra Vidya</div>
                             @endif
-                            <span class="absolute top-3 left-3 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider {{ $article->publisher === \App\Enums\Publisher::Osis ? 'bg-sky-600 text-white' : 'bg-purple-700 text-white' }}">
-                                {{ $article->publisher->shortLabel() }}
+                            <span class="absolute top-3 left-3 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider {{ $article->publisher?->isOsis() ? 'bg-sky-600 text-white' : ($article->publisher?->isChitraVidya() ? 'bg-purple-700 text-white' : 'bg-slate-800 text-white') }}">
+                                {{ $article->publisher?->name ?? 'Umum' }}
                             </span>
                         </div>
 

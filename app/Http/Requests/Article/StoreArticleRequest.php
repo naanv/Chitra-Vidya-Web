@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Article;
 
-use App\Enums\Publisher;
+use App\Models\Publisher;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreArticleRequest extends FormRequest
 {
@@ -22,7 +22,8 @@ class StoreArticleRequest extends FormRequest
                 'action' => ['required', 'string', 'in:draft,submit,publish'],
                 'title' => ['required', 'string', 'min:3', 'max:150'],
                 'category_id' => ['nullable', 'exists:categories,id'],
-                'publisher' => ['nullable', Rule::enum(Publisher::class)],
+                'publisher_id' => ['nullable', 'exists:publishers,id'],
+                'publisher' => ['nullable'],
                 'excerpt' => ['nullable', 'string', 'max:500'],
                 'body' => ['nullable', 'string'],
                 'featured_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
@@ -36,7 +37,8 @@ class StoreArticleRequest extends FormRequest
             'action' => ['required', 'string', 'in:draft,submit,publish'],
             'title' => ['required', 'string', 'min:3', 'max:150'],
             'category_id' => ['required', 'exists:categories,id'],
-            'publisher' => ['required', Rule::enum(Publisher::class)],
+            'publisher_id' => ['nullable', 'exists:publishers,id'],
+            'publisher' => ['nullable'],
             'excerpt' => ['required', 'string', 'min:10', 'max:500'],
             'body' => ['required', 'string', 'min:20'],
             'featured_image' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
@@ -49,6 +51,25 @@ class StoreArticleRequest extends FormRequest
         ];
     }
 
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function ($validator) {
+            $isDraft = $this->input('action') === 'draft';
+            if (! $isDraft && ! $this->filled('publisher_id') && ! $this->filled('publisher')) {
+                $validator->errors()->add('publisher_id', 'Penerbit berita wajib dipilih.');
+                $validator->errors()->add('publisher', 'Penerbit berita wajib dipilih.');
+            }
+
+            if ($this->filled('publisher')) {
+                $val = $this->input('publisher');
+                $val = is_object($val) && property_exists($val, 'value') ? $val->value : $val;
+                if (! Publisher::where('id', $val)->orWhere('slug', $val)->exists()) {
+                    $validator->errors()->add('publisher', 'Penerbit yang dipilih tidak valid.');
+                }
+            }
+        });
+    }
+
     public function messages(): array
     {
         return [
@@ -57,18 +78,20 @@ class StoreArticleRequest extends FormRequest
             'title.max' => 'Judul berita maksimal 150 karakter.',
             'category_id.required' => 'Kategori berita wajib dipilih untuk pengiriman.',
             'category_id.exists' => 'Kategori yang dipilih tidak valid.',
-            'publisher.required' => 'Penerbit berita wajib dipilih (Jurnalistik atau OSIS).',
+            'publisher_id.required' => 'Penerbit berita wajib dipilih.',
+            'publisher_id.exists' => 'Penerbit yang dipilih tidak valid.',
             'excerpt.required' => 'Ringkasan / cuplikan berita wajib diisi.',
             'excerpt.min' => 'Ringkasan berita minimal 10 karakter.',
-            'body.required' => 'Isi berita wajib diisi.',
-            'body.min' => 'Isi berita minimal 20 karakter.',
-            'featured_image.required' => 'Gambar unggulan berita wajib diunggah.',
-            'featured_image.image' => 'Berkas harus berupa gambar valid.',
-            'featured_image.mimes' => 'Format gambar yang didukung: JPG, PNG, atau WebP.',
-            'featured_image.max' => 'Ukuran gambar maksimal 5 MB.',
-            'featured_alt.required' => 'Teks alternatif (alt) gambar wajib diisi demi aksesibilitas pembaca.',
-            'originality_confirmed.required' => 'Anda wajib mengonfirmasi keaslian dan orisinalitas karya.',
-            'originality_confirmed.accepted' => 'Anda wajib mencentang konfirmasi keaslian karya.',
+            'excerpt.max' => 'Ringkasan berita maksimal 500 karakter.',
+            'body.required' => 'Isi berita lengkap wajib diisi.',
+            'body.min' => 'Isi berita terlalu pendek (minimal 20 karakter teks).',
+            'featured_image.required' => 'Gambar sampul utama berita wajib diunggah.',
+            'featured_image.image' => 'Berkas sampul harus berupa gambar valid.',
+            'featured_image.mimes' => 'Format sampul harus JPG, PNG, atau WebP.',
+            'featured_image.max' => 'Ukuran gambar sampul maksimal 5 MB.',
+            'featured_alt.required' => 'Deskripsi teks alternatif gambar (Alt) wajib diisi untuk aksesibilitas.',
+            'originality_confirmed.required' => 'Anda wajib mengonfirmasi orisinalitas tulisan sebelum mengirim.',
+            'originality_confirmed.accepted' => 'Anda wajib mencentang persetujuan orisinalitas karya.',
         ];
     }
 }

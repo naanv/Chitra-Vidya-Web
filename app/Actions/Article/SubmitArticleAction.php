@@ -5,6 +5,7 @@ namespace App\Actions\Article;
 use App\Enums\ContentStatus;
 use App\Enums\UserRole;
 use App\Models\Article;
+use App\Models\Publisher;
 use App\Models\ReviewLog;
 use App\Models\User;
 use App\Notifications\PendingSubmissionNotification;
@@ -48,10 +49,12 @@ class SubmitArticleAction
             $fromStatus = $article ? $article->status : ContentStatus::Draft;
             $cleanBody = $this->sanitizer->clean($data['body'] ?? '');
 
+            $publisherId = $this->resolvePublisherId($data, $article);
+
             $attributes = [
                 'user_id' => $article ? $article->user_id : $author->id,
                 'category_id' => $data['category_id'],
-                'publisher' => $data['publisher'],
+                'publisher_id' => $publisherId,
                 'title' => $title,
                 'slug' => $slug,
                 'excerpt' => $data['excerpt'],
@@ -84,17 +87,54 @@ class SubmitArticleAction
             AuditLogger::log('article.submitted', $article, [
                 'from' => $fromStatus->value,
                 'to' => ContentStatus::Pending->value,
+                'publisher_id' => $publisherId,
             ], $author);
 
-            // Notify Editors and Admins of pending submission
-            $editors = User::whereIn('role', [UserRole::Editor, UserRole::Admin])
+            // Notify Assigned Editors and Admins of pending submission
+            $targetEditors = User::where('role', UserRole::Editor)
+                ->where('is_active', true)
+                ->whereHas('publishers', fn ($q) => $q->where('publishers.id', $publisherId))
+                ->get();
+
+            $admins = User::where('role', UserRole::Admin)
                 ->where('is_active', true)
                 ->get();
-            if ($editors->isNotEmpty()) {
-                Notification::send($editors, new PendingSubmissionNotification($article, $author));
+
+            $recipients = $targetEditors->merge($admins)->unique('id');
+
+            if ($recipients->isNotEmpty()) {
+                Notification::send($recipients, new PendingSubmissionNotification($article, $author));
             }
 
             return $article;
         });
+    }
+
+    protected function resolvePublisherId(array $data, ?Article $article): int
+    {
+        // If article exists and was already pending/published, publisher cannot be changed directly
+        if ($article && in_array($article->status, [ContentStatus::Pending, ContentStatus::Published])) {
+            return $article->publisher_id;
+        }
+
+        if (! empty($data['publisher_id'])) {
+            return (int) $data['publisher_id'];
+        }
+
+        if (! empty($data['publisher'])) {
+            if (is_numeric($data['publisher'])) {
+                return (int) $data['publisher'];
+            }
+            $pubId = Publisher::where('slug', $data['publisher'])->value('id');
+            if ($pubId) {
+                return (int) $pubId;
+            }
+        }
+
+        if ($article && $article->publisher_id) {
+            return $article->publisher_id;
+        }
+
+        return (int) (Publisher::where('slug', 'umum')->value('id') ?? Publisher::value('id') ?? 1);
     }
 }

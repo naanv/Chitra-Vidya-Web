@@ -44,9 +44,12 @@
         <!-- Article Header -->
         <header class="space-y-4">
             <div class="flex items-center gap-2 flex-wrap">
-                <span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-bold uppercase tracking-wider {{ $article->publisher === \App\Enums\Publisher::Osis ? 'bg-sky-100 text-sky-800' : 'bg-purple-100 text-purple-900' }}">
-                    {{ $article->publisher->label() }}
-                </span>
+                <a href="{{ $article->publisher ? route('publishers.show', $article->publisher->slug) : '#' }}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold uppercase tracking-wider {{ $article->publisher?->isOsis() ? 'bg-sky-100 text-sky-800 hover:bg-sky-200' : ($article->publisher?->isChitraVidya() ? 'bg-purple-100 text-purple-900 hover:bg-purple-200' : 'bg-slate-100 text-slate-800 hover:bg-slate-200') }}">
+                    @if($article->publisher?->logo)
+                        <img src="{{ asset($article->publisher->logo) }}" alt="{{ $article->publisher->name }}" class="w-4 h-4 object-contain inline-block">
+                    @endif
+                    <span>{{ $article->publisher?->name ?? 'Umum' }}</span>
+                </a>
                 <span class="text-xs text-slate-500">&bull;</span>
                 <span class="text-xs text-slate-700 font-semibold">{{ $article->category->name ?? 'Berita' }}</span>
             </div>
@@ -55,18 +58,35 @@
                 {{ $article->title }}
             </h1>
 
-            <div class="flex items-center justify-between text-xs text-slate-500 pt-3 border-t border-slate-200">
-                <div class="flex items-center gap-3">
-                    <span class="w-8 h-8 rounded-full bg-purple-700 text-white font-bold text-xs flex items-center justify-center">
-                        {{ strtoupper(substr($article->user->name, 0, 2)) }}
-                    </span>
-                    <div>
-                        <span class="font-bold text-slate-900 block">{{ $article->user->name }}</span>
-                        <span class="text-[11px] text-slate-500">{{ $article->user->kelas_atau_mapel ?: $article->user->tipe_akun->label() }}</span>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-xs text-slate-500 pt-3 border-t border-slate-200">
+                <div class="flex items-center gap-6 flex-wrap">
+                    <!-- Ditulis oleh -->
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-full bg-purple-700 text-white font-bold text-xs flex items-center justify-center">
+                            {{ strtoupper(substr($article->user->name, 0, 2)) }}
+                        </span>
+                        <div>
+                            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">Ditulis oleh:</span>
+                            <span class="font-bold text-slate-900 block">{{ $article->user->name }}</span>
+                            <span class="text-[10px] text-slate-500">{{ $article->user->kelas_atau_mapel ?: $article->user->tipe_akun->label() }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Diterbitkan oleh -->
+                    <div class="flex items-center gap-2 pl-4 border-l border-slate-200">
+                        @if($article->publisher?->logo)
+                            <img src="{{ asset($article->publisher->logo) }}" alt="{{ $article->publisher->name }}" class="w-7 h-7 object-contain rounded">
+                        @endif
+                        <div>
+                            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">Diterbitkan oleh:</span>
+                            <a href="{{ $article->publisher ? route('publishers.show', $article->publisher->slug) : '#' }}" class="font-bold text-purple-700 hover:underline">
+                                {{ $article->publisher?->name ?? 'Umum' }}
+                            </a>
+                        </div>
                     </div>
                 </div>
 
-                <div class="text-right">
+                <div class="text-left sm:text-right">
                     <time datetime="{{ $article->published_at?->toISOString() ?: $article->created_at->toISOString() }}" class="block font-medium">
                         {{ $article->published_at?->translatedFormat('d F Y, H:i') ?: $article->created_at->translatedFormat('d F Y') }} WITA
                     </time>

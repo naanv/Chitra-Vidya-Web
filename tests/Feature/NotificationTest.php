@@ -10,6 +10,7 @@ use App\Enums\CategoryType;
 use App\Enums\ContentStatus;
 use App\Models\Article;
 use App\Models\Category;
+use App\Models\Publisher;
 use App\Models\User;
 use App\Notifications\ContentStatusChangedNotification;
 use App\Notifications\PendingSubmissionNotification;
@@ -28,6 +29,9 @@ class NotificationTest extends TestCase
         $author = User::factory()->create();
         $editor = User::factory()->editor()->create();
         $admin = User::factory()->admin()->create();
+
+        $pub = Publisher::firstOrCreate(['slug' => 'jurnalistik'], ['name' => 'Chitra Vidya', 'sort_order' => 1, 'is_active' => true]);
+        $editor->publishers()->sync([$pub->id]);
 
         $category = Category::create([
             'name' => 'Karya Siswa',

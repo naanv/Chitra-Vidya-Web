@@ -10,6 +10,12 @@ Semua tabel punya `created_at` dan `updated_at`. Tabel konten (`articles`, `maga
 
 ```mermaid
 erDiagram
+  PUBLISHERS ||--o{ ARTICLES : menerbitkan
+  PUBLISHERS ||--o{ MAGAZINES : menerbitkan
+  PUBLISHERS ||--o{ PUBLISHER_USER : menugaskan
+  USERS ||--o{ PUBLISHER_USER : ditugaskan
+  USERS ||--o{ EMAIL_CODES : menerima
+  USERS ||--o{ TRUSTED_DEVICES : memiliki
   USERS ||--o{ ARTICLES : menulis
   USERS ||--o{ MAGAZINES : mengunggah
   USERS |o--o{ ARTICLES : mereview
@@ -37,6 +43,37 @@ erDiagram
     timestamp email_verified_at
     timestamp last_login_at
   }
+  PUBLISHERS {
+    bigint id PK
+    string name
+    string slug UK
+    text description
+    string logo
+    int sort_order
+    boolean is_active
+  }
+  PUBLISHER_USER {
+    bigint id PK
+    bigint publisher_id FK
+    bigint user_id FK
+  }
+  EMAIL_CODES {
+    bigint id PK
+    bigint user_id FK
+    enum purpose
+    string code_hash
+    timestamp expires_at
+    int attempts
+    timestamp consumed_at
+  }
+  TRUSTED_DEVICES {
+    bigint id PK
+    bigint user_id FK
+    string token_hash UK
+    string user_agent
+    timestamp last_used_at
+    timestamp expires_at
+  }
   CATEGORIES {
     bigint id PK
     string name
@@ -49,7 +86,7 @@ erDiagram
     bigint user_id FK
     bigint category_id FK
     bigint reviewed_by FK
-    enum publisher
+    bigint publisher_id FK
     string title
     string slug UK
     text excerpt
@@ -71,7 +108,7 @@ erDiagram
     bigint user_id FK
     bigint category_id FK
     bigint reviewed_by FK
-    enum publisher
+    bigint publisher_id FK
     string title
     string slug UK
     string edition
@@ -154,7 +191,7 @@ erDiagram
 | `UserRole` | `users.role` | `kontributor`, `editor`, `admin` |
 | tipe akun | `users.tipe_akun` | `siswa`, `guru` |
 | `ContentStatus` | `articles.status`, `magazines.status`, `review_logs.from_status/to_status` | `draft`, `pending`, `revision_requested`, `rejected`, `published`, `archived` |
-| `Publisher` | `articles.publisher`, `magazines.publisher` | `jurnalistik`, `osis` |
+| tujuan kode | `email_codes.purpose` | `register`, `login` |
 | tipe kategori | `categories.type` | `berita`, `majalah` |
 | status konversi | `magazines.conversion_status` | `queued`, `processing`, `done`, `failed` |
 | `MemberGroup` | `members.group` | `guru`, `osis`, `jurnalistik`, `founder` |
@@ -164,12 +201,18 @@ erDiagram
 
 | Dari | Ke | Kardinalitas | `onDelete` | Catatan |
 |---|---|---|---|---|
+| `articles.publisher_id` | `publishers` | banyak ke satu | `restrict` | Dipilih penulis, bawaan Umum; dikunci setelah dikirim |
+| `magazines.publisher_id` | `publishers` | banyak ke satu | `restrict` | Sama seperti berita |
+| `publisher_user.publisher_id` | `publishers` | banyak ke satu | `cascade` | Penugasan editor |
+| `publisher_user.user_id` | `users` | banyak ke satu | `cascade` | Penugasan editor |
+| `email_codes.user_id` | `users` | banyak ke satu | `cascade` | Kode 6 digit |
+| `trusted_devices.user_id` | `users` | banyak ke satu | `cascade` | Hanya editor dan admin |
 | `articles.user_id` | `users` | banyak ke satu | `restrict` | Akun yang punya konten dinonaktifkan, tidak dihapus |
 | `articles.reviewed_by` | `users` | banyak ke satu, opsional | `set null` | Kosong selama belum direview |
-| `articles.category_id` | `categories` | banyak ke satu, opsional | `set null` | Draft boleh belum berkategori |
+| `articles.category_id` | `categories` | banyak ke satu, opsional | `restrict` | Draft boleh belum berkategori; kategori yang dipakai tidak bisa dihapus |
 | `magazines.user_id` | `users` | banyak ke satu | `restrict` | |
 | `magazines.reviewed_by` | `users` | banyak ke satu, opsional | `set null` | |
-| `magazines.category_id` | `categories` | banyak ke satu, opsional | `set null` | |
+| `magazines.category_id` | `categories` | banyak ke satu, opsional | `restrict` | |
 | `media_files.user_id` | `users` | banyak ke satu | `restrict` | |
 | `media_files.article_id` | `articles` | banyak ke satu, opsional | `set null` | Kosong sampai berita disimpan |
 | `review_logs.actor_id` | `users` | banyak ke satu | `restrict` | |
@@ -183,9 +226,13 @@ erDiagram
 | Tabel | Indeks |
 |---|---|
 | `users` | unik `email` |
+| `publishers` | unik `slug` |
+| `publisher_user` | unik `(publisher_id, user_id)` |
 | `categories` | unik `slug` |
-| `articles` | unik `slug`; `(status, published_at)`; `(category_id)`; `(publisher, status, published_at)`; `FULLTEXT (title, excerpt)` |
-| `magazines` | unik `slug`; `(status, published_at)`; `(publisher, status, published_at)` |
+| `email_codes` | `(user_id, purpose)` |
+| `trusted_devices` | unik `token_hash` |
+| `articles` | unik `slug`; `(status, published_at)`; `(category_id)`; `(publisher_id, status, published_at)`; `FULLTEXT (title, excerpt)` |
+| `magazines` | unik `slug`; `(status, published_at)`; `(publisher_id, status, published_at)` |
 | `review_logs` | `(reviewable_type, reviewable_id)` |
 | `member_units` | unik `(group, number)` |
 | `members` | `(group, period_id, sort_order)` |
@@ -200,8 +247,11 @@ erDiagram
 - **Slug dikunci setelah terbit.** Hanya admin yang boleh mengubahnya, untuk keadaan darurat. Tidak ada tabel pengalihan slug.
 - **PDF majalah di disk privat.** `pdf_path` menunjuk ke penyimpanan privat dan hanya dilayani lewat Controller + Policy dan `X-Accel-Redirect`. Flipbook memakai gambar WebP hasil konversi queue; `conversion_status` melacak prosesnya, dan `page_count` dihitung dengan `pdfinfo` (Poppler).
 - **`members` satu tabel untuk empat kelompok.** `period_id` kosong untuk guru dan founder. `unit_id` dan nomor bidang/divisi diambil dari `member_units`, sehingga aturan 1–9 dan 1–3 dan nama bidangnya bisa diubah admin tanpa mengubah kode. `is_visible = false` menyembunyikan satu anggota seketika.
-- **`categories` dipakai bersama** oleh berita dan majalah, dibedakan kolom `type`.
-- **`publisher`** menandai asal konten: Jurnalistik atau OSIS. Bawaannya `jurnalistik`.
-- **`site_settings` pasangan kunci dan nilai.** Kunci yang dipakai antara lain `site_name`, `publisher_name`, `school_name`, `osis_name`, `school_url`, `logo_chitravidya`, `logo_osis`, `logo_sekolah`, dan `invite_code`.
+- **Penulis, penerbit, dan kategori adalah tiga hal berbeda.** Penulis = akun kontributor (`user_id`). Penerbit = Chitra Vidya, OSIS TJ STAR, atau Umum (`publishers`). Kategori = topik, bebas dari penerbit.
+- **Umum adalah penerbit bawaan kontributor.** Kontributor memilih penerbit tujuan saat mengirim (`publisher_id`, bawaan Umum). Memilih Chitra Vidya atau OSIS berarti mengajukan, bukan mengklaim: label baru berlaku bila editor penerbit itu menyetujui. Penerbit dikunci setelah dikirim.
+- **Tidak ada rebutan antar penerbit.** Editor ditugaskan per penerbit lewat `publisher_user`. Policy memastikan editor hanya melihat, memutuskan, dan menerbitkan konten penerbit yang ditugaskan. Editor atau admin bisa memindahkan kiriman ke penerbit lain; pemindahan tercatat di `review_logs`. Penerbit tanpa editor: kiriman masuk antrean admin.
+- **`categories` dipakai bersama** oleh berita dan majalah, dibedakan kolom `type`, dan tidak terikat penerbit. Kategori yang sudah dipakai tidak dihapus (diarsipkan).
+- **Verifikasi kode 6 digit.** `email_codes` menyimpan hash kode (berlaku 10 menit, hangus setelah 5 kali salah). `trusted_devices` hanya untuk editor dan admin: perangkat yang sudah dikonfirmasi dipercaya 30 hari. Tidak ada authenticator dan tidak ada SMS.
+- **`site_settings` pasangan kunci dan nilai.** Kunci yang dipakai antara lain `site_name`, `school_name`, `osis_name`, `school_url`, `logo_chitravidya`, `logo_osis`, `logo_sekolah`, dan `registration_open` (admin bisa menutup pendaftaran sementara).
 - **`audit_logs.properties`** menyimpan `{"old": ..., "new": ...}` untuk aksi sensitif seperti perubahan peran atau pengaturan situs.
 - **Data pribadi.** Tidak ada kolom NIS, NIP, alamat, telepon, atau tanggal lahir.

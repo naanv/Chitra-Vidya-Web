@@ -4,6 +4,7 @@ namespace App\Actions\Article;
 
 use App\Enums\ContentStatus;
 use App\Models\Article;
+use App\Models\Publisher;
 use App\Models\ReviewLog;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -39,10 +40,12 @@ class PublishDirectlyAction
             $cleanBody = $this->sanitizer->clean($data['body'] ?? '');
             $publishedAt = ! empty($data['published_at']) ? Carbon::parse($data['published_at']) : now();
 
+            $publisherId = $this->resolvePublisherId($data, $article, $author);
+
             $attributes = [
                 'user_id' => $article ? $article->user_id : $author->id,
                 'category_id' => $data['category_id'],
-                'publisher' => $data['publisher'],
+                'publisher_id' => $publisherId,
                 'title' => $title,
                 'slug' => $slug,
                 'excerpt' => $data['excerpt'],
@@ -78,9 +81,38 @@ class PublishDirectlyAction
             AuditLogger::log('article.published_directly', $article, [
                 'from' => $fromStatus->value,
                 'to' => ContentStatus::Published->value,
+                'publisher_id' => $publisherId,
             ], $author);
 
             return $article;
         });
+    }
+
+    protected function resolvePublisherId(array $data, ?Article $article, User $author): int
+    {
+        if (! empty($data['publisher_id'])) {
+            return (int) $data['publisher_id'];
+        }
+
+        if (! empty($data['publisher'])) {
+            if (is_numeric($data['publisher'])) {
+                return (int) $data['publisher'];
+            }
+            $pubId = Publisher::where('slug', $data['publisher'])->value('id');
+            if ($pubId) {
+                return (int) $pubId;
+            }
+        }
+
+        if ($article && $article->publisher_id) {
+            return $article->publisher_id;
+        }
+
+        // If editor, default to assigned publisher if available
+        if ($author->isEditor() && $author->publishers()->exists()) {
+            return (int) $author->publishers()->first()->id;
+        }
+
+        return (int) (Publisher::where('slug', 'umum')->value('id') ?? Publisher::value('id') ?? 1);
     }
 }

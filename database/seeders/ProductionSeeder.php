@@ -22,6 +22,8 @@ class ProductionSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(PublisherSeeder::class);
+
         // 1. Initial Site Settings
         $settings = [
             'site_name' => 'Chitra Vidya',

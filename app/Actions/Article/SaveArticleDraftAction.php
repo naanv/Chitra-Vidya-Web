@@ -3,8 +3,8 @@
 namespace App\Actions\Article;
 
 use App\Enums\ContentStatus;
-use App\Enums\Publisher;
 use App\Models\Article;
+use App\Models\Publisher;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\HtmlSanitizer;
@@ -38,10 +38,13 @@ class SaveArticleDraftAction
 
             $cleanBody = isset($data['body']) ? $this->sanitizer->clean($data['body']) : null;
 
+            // Resolve publisher_id
+            $publisherId = $this->resolvePublisherId($data, $article);
+
             $attributes = [
                 'user_id' => $article ? $article->user_id : $author->id,
                 'category_id' => $data['category_id'] ?? null,
-                'publisher' => $data['publisher'] ?? Publisher::Jurnalistik->value,
+                'publisher_id' => $publisherId,
                 'title' => $title,
                 'slug' => $slug,
                 'excerpt' => $data['excerpt'] ?? null,
@@ -65,5 +68,33 @@ class SaveArticleDraftAction
 
             return $article;
         });
+    }
+
+    protected function resolvePublisherId(array $data, ?Article $article): int
+    {
+        // If article exists and is locked (e.g. pending/published), preserve existing publisher
+        if ($article && in_array($article->status, [ContentStatus::Pending, ContentStatus::Published])) {
+            return $article->publisher_id;
+        }
+
+        if (! empty($data['publisher_id'])) {
+            return (int) $data['publisher_id'];
+        }
+
+        if (! empty($data['publisher'])) {
+            if (is_numeric($data['publisher'])) {
+                return (int) $data['publisher'];
+            }
+            $pubId = Publisher::where('slug', $data['publisher'])->value('id');
+            if ($pubId) {
+                return (int) $pubId;
+            }
+        }
+
+        if ($article && $article->publisher_id) {
+            return $article->publisher_id;
+        }
+
+        return (int) (Publisher::where('slug', 'umum')->value('id') ?? Publisher::value('id') ?? 1);
     }
 }

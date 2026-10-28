@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Enums\ContentStatus;
 use App\Enums\ConversionStatus;
-use App\Enums\Publisher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,6 +18,7 @@ class Magazine extends Model
         'user_id',
         'category_id',
         'reviewed_by',
+        'publisher_id',
         'publisher',
         'title',
         'slug',
@@ -38,10 +38,46 @@ class Magazine extends Model
         'reviewed_at',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (Magazine $magazine) {
+            if (empty($magazine->publisher_id)) {
+                $magazine->publisher_id = Publisher::where('slug', 'umum')->value('id') ?? Publisher::value('id') ?? 1;
+            }
+        });
+    }
+
+    public function setPublisherAttribute(mixed $value): void
+    {
+        if (empty($value)) {
+            return;
+        }
+
+        if ($value instanceof Publisher) {
+            $this->attributes['publisher_id'] = $value->id;
+
+            return;
+        }
+
+        if (is_object($value) && property_exists($value, 'value')) {
+            $value = $value->value;
+        }
+
+        if (is_numeric($value)) {
+            $this->attributes['publisher_id'] = (int) $value;
+
+            return;
+        }
+
+        $pub = Publisher::where('slug', $value)->first();
+        if ($pub) {
+            $this->attributes['publisher_id'] = $pub->id;
+        }
+    }
+
     protected function casts(): array
     {
         return [
-            'publisher' => Publisher::class,
             'conversion_status' => ConversionStatus::class,
             'status' => ContentStatus::class,
             'allow_download' => 'boolean',
@@ -63,6 +99,11 @@ class Magazine extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    public function publisher(): BelongsTo
+    {
+        return $this->belongsTo(Publisher::class);
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
@@ -80,10 +121,18 @@ class Magazine extends Model
             ->where('published_at', '<=', now());
     }
 
-    public function scopeByPublisher(Builder $query, Publisher|string $publisher): Builder
+    public function scopeByPublisher(Builder $query, Publisher|string|int $publisher): Builder
     {
-        $val = $publisher instanceof Publisher ? $publisher->value : $publisher;
+        if ($publisher instanceof Publisher) {
+            return $query->where('publisher_id', $publisher->id);
+        }
 
-        return $query->where('publisher', $val);
+        if (is_numeric($publisher)) {
+            return $query->where('publisher_id', (int) $publisher);
+        }
+
+        return $query->whereHas('publisher', function (Builder $q) use ($publisher) {
+            $q->where('slug', $publisher);
+        });
     }
 }

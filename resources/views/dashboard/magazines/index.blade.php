@@ -41,8 +41,9 @@
                 <div>
                     <select name="publisher" class="w-full text-sm border-slate-300 rounded-lg focus:ring-purple-600 focus:border-purple-600">
                         <option value="">Semua Penerbit</option>
-                        <option value="jurnalistik" {{ request('publisher') === 'jurnalistik' ? 'selected' : '' }}>Jurnalistik Chitra Vidya</option>
-                        <option value="osis" {{ request('publisher') === 'osis' ? 'selected' : '' }}>OSIS TJ STAR</option>
+                        @foreach($publishers as $pub)
+                            <option value="{{ $pub->slug }}" {{ request('publisher') === $pub->slug ? 'selected' : '' }}>{{ $pub->name }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="flex gap-2">
@@ -97,8 +98,8 @@
                                     </div>
                                 </td>
                                 <td class="px-5 py-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold {{ $magazine->publisher->value === 'jurnalistik' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800' }}">
-                                        {{ $magazine->publisher->label() }}
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold {{ $magazine->publisher?->isOsis() ? 'bg-sky-100 text-sky-800' : ($magazine->publisher?->isChitraVidya() ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-800') }}">
+                                        {{ $magazine->publisher?->name ?? 'Umum' }}
                                     </span>
                                 </td>
                                 <td class="px-5 py-4 whitespace-nowrap text-xs text-slate-500">

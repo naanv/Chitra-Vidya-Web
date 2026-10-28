@@ -18,19 +18,17 @@
                 <!-- Filter & Search Toolbar -->
                 <div class="mt-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <!-- Publisher Tabs -->
-                    <div class="inline-flex rounded-lg bg-white p-1 border border-slate-200 shadow-2xs">
+                    <div class="inline-flex rounded-lg bg-white p-1 border border-slate-200 shadow-2xs flex-wrap gap-1">
                         <a href="{{ route('magazines.index', array_merge(request()->except(['publisher', 'page']))) }}" 
-                           class="px-4 py-2 rounded-md text-xs font-bold transition {{ !request('publisher') ? 'bg-purple-700 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
+                           class="px-3.5 py-1.5 rounded-md text-xs font-bold transition {{ !request('publisher') ? 'bg-purple-700 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
                             Semua Penerbit
                         </a>
-                        <a href="{{ route('magazines.index', array_merge(request()->except(['publisher', 'page']), ['publisher' => 'jurnalistik'])) }}" 
-                           class="px-4 py-2 rounded-md text-xs font-bold transition {{ request('publisher') === 'jurnalistik' ? 'bg-purple-700 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
-                            Jurnalistik
-                        </a>
-                        <a href="{{ route('magazines.index', array_merge(request()->except(['publisher', 'page']), ['publisher' => 'osis'])) }}" 
-                           class="px-4 py-2 rounded-md text-xs font-bold transition {{ request('publisher') === 'osis' ? 'bg-purple-700 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
-                            OSIS TJ STAR
-                        </a>
+                        @foreach($publishers as $pub)
+                            <a href="{{ route('magazines.index', array_merge(request()->except(['publisher', 'page']), ['publisher' => $pub->slug])) }}" 
+                               class="px-3.5 py-1.5 rounded-md text-xs font-bold transition {{ request('publisher') === $pub->slug ? 'bg-purple-700 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
+                                {{ $pub->name }}
+                            </a>
+                        @endforeach
                     </div>
 
                     <!-- Category & Search Form -->
@@ -87,8 +85,8 @@
 
                             <!-- Publisher Badge -->
                             <div class="absolute top-3 left-3">
-                                <span class="px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-wider shadow-sm {{ $magazine->publisher->value === 'jurnalistik' ? 'bg-purple-900/90 text-white' : 'bg-blue-900/90 text-white' }}">
-                                    {{ $magazine->publisher->label() }}
+                                <span class="px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-wider shadow-sm {{ $magazine->publisher?->isOsis() ? 'bg-sky-700/90 text-white' : ($magazine->publisher?->isChitraVidya() ? 'bg-purple-900/90 text-white' : 'bg-slate-900/90 text-white') }}">
+                                    {{ $magazine->publisher?->name ?? 'Umum' }}
                                 </span>
                             </div>
 

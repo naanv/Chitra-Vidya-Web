@@ -204,9 +204,12 @@
             <!-- Magazine Info & Metadata Card -->
             <div class="bg-slate-950 rounded-2xl border border-slate-800 p-6 sm:p-8 space-y-6">
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider {{ $magazine->publisher->value === 'jurnalistik' ? 'bg-purple-900 text-purple-200' : 'bg-blue-900 text-blue-200' }}">
-                        {{ $magazine->publisher->label() }}
-                    </span>
+                    <a href="{{ $magazine->publisher ? route('publishers.show', $magazine->publisher->slug) : '#' }}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider {{ $magazine->publisher?->isOsis() ? 'bg-sky-950 text-sky-300 border border-sky-800' : ($magazine->publisher?->isChitraVidya() ? 'bg-purple-950 text-purple-300 border border-purple-800' : 'bg-slate-800 text-slate-300 border border-slate-700') }}">
+                        @if($magazine->publisher?->logo)
+                            <img src="{{ asset($magazine->publisher->logo) }}" alt="{{ $magazine->publisher->name }}" class="w-4 h-4 object-contain">
+                        @endif
+                        <span>{{ $magazine->publisher?->name ?? 'Umum' }}</span>
+                    </a>
                     <span class="px-3 py-1 rounded-md bg-slate-800 text-slate-300 text-xs font-semibold">
                         {{ $magazine->edition }}
                     </span>

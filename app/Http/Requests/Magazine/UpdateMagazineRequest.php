@@ -3,9 +3,11 @@
 namespace App\Http\Requests\Magazine;
 
 use App\Enums\CategoryType;
-use App\Enums\Publisher;
+use App\Enums\ContentStatus;
+use App\Models\Publisher;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateMagazineRequest extends FormRequest
 {
@@ -17,8 +19,6 @@ class UpdateMagazineRequest extends FormRequest
     public function rules(): array
     {
         $action = $this->input('action', 'draft');
-        $magazine = $this->route('magazine');
-        $hasExistingPdf = ! empty($magazine?->pdf_path);
 
         if ($action === 'draft') {
             return [
@@ -31,7 +31,8 @@ class UpdateMagazineRequest extends FormRequest
                         $query->where('type', CategoryType::Majalah->value);
                     }),
                 ],
-                'publisher' => ['nullable', Rule::enum(Publisher::class)],
+                'publisher_id' => ['nullable', 'exists:publishers,id'],
+                'publisher' => ['nullable'],
                 'description' => ['nullable', 'string'],
                 'credit' => ['nullable', 'string', 'max:255'],
                 'allow_download' => ['nullable', 'boolean'],
@@ -50,14 +51,51 @@ class UpdateMagazineRequest extends FormRequest
                     $query->where('type', CategoryType::Majalah->value);
                 }),
             ],
-            'publisher' => ['required', Rule::enum(Publisher::class)],
+            'publisher_id' => ['nullable', 'exists:publishers,id'],
+            'publisher' => ['nullable'],
             'description' => ['required', 'string', 'min:20'],
             'credit' => ['nullable', 'string', 'max:255'],
             'allow_download' => ['nullable', 'boolean'],
-            'originality_confirmed' => $magazine?->originality_confirmed_at ? ['nullable'] : ['required', 'accepted'],
+            'originality_confirmed' => ['required', 'accepted'],
             'cover_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
-            'pdf_file' => $hasExistingPdf ? ['nullable', 'file', 'mimes:pdf', 'max:51200'] : ['required', 'file', 'mimes:pdf', 'max:51200'],
+            'pdf_file' => ['nullable', 'file', 'mimes:pdf', 'max:51200'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function ($validator) {
+            $magazine = $this->route('magazine');
+            $isDraft = $this->input('action', 'draft') === 'draft';
+
+            if (! $isDraft && ! $this->filled('publisher_id') && ! $this->filled('publisher') && ! $magazine?->publisher_id) {
+                $validator->errors()->add('publisher_id', 'Penerbit majalah wajib dipilih.');
+            }
+
+            if ($this->filled('publisher')) {
+                $val = $this->input('publisher');
+                $val = is_object($val) && property_exists($val, 'value') ? $val->value : $val;
+                if (! Publisher::where('id', $val)->orWhere('slug', $val)->exists()) {
+                    $validator->errors()->add('publisher', 'Penerbit yang dipilih tidak valid.');
+                }
+            }
+
+            // Check locked publisher for non-draft magazines
+            if ($magazine && $this->user()?->isKontributor()) {
+                $newPubId = $this->input('publisher_id');
+                if (! $newPubId && $this->filled('publisher')) {
+                    $val = $this->input('publisher');
+                    $val = is_object($val) && property_exists($val, 'value') ? $val->value : $val;
+                    $newPubId = is_numeric($val) ? (int) $val : Publisher::where('slug', $val)->value('id');
+                }
+
+                if ($newPubId && (int) $newPubId !== (int) $magazine->publisher_id) {
+                    if (in_array($magazine->status, [ContentStatus::Pending, ContentStatus::Published])) {
+                        $validator->errors()->add('publisher_id', 'Penerbit dikunci setelah kiriman dikirim. Tarik ke draf terlebih dahulu untuk mengubah penerbit tujuan.');
+                    }
+                }
+            }
+        });
     }
 
     public function messages(): array
@@ -65,22 +103,15 @@ class UpdateMagazineRequest extends FormRequest
         return [
             'title.required' => 'Judul majalah wajib diisi.',
             'title.min' => 'Judul majalah minimal 3 karakter.',
-            'title.max' => 'Judul majalah maksimal 150 karakter.',
-            'edition.required' => 'Edisi majalah wajib diisi (contoh: Edisi 12 / 2026).',
+            'edition.required' => 'Edisi majalah wajib diisi (contoh: Edisi 12 / Oktober 2026).',
             'category_id.required' => 'Kategori majalah wajib dipilih.',
-            'category_id.exists' => 'Kategori majalah yang dipilih tidak valid.',
-            'publisher.required' => 'Penerbit majalah wajib dipilih (Jurnalistik atau OSIS).',
+            'publisher_id.required' => 'Penerbit majalah wajib dipilih.',
+            'publisher_id.exists' => 'Penerbit yang dipilih tidak valid.',
             'description.required' => 'Deskripsi majalah wajib diisi.',
             'description.min' => 'Deskripsi majalah minimal 20 karakter.',
-            'originality_confirmed.required' => 'Pernyataan orisinalitas dan izin publikasi karya wajib disetujui.',
-            'originality_confirmed.accepted' => 'Pernyataan orisinalitas dan izin publikasi karya wajib disetujui.',
-            'pdf_file.required' => 'Berkas PDF majalah wajib diunggah.',
-            'pdf_file.file' => 'Berkas yang diunggah harus berupa file yang valid.',
-            'pdf_file.mimes' => 'Berkas majalah harus berformat PDF (.pdf).',
-            'pdf_file.max' => 'Ukuran berkas PDF majalah maksimal 50 MB.',
-            'cover_image.image' => 'Sampul majalah harus berupa gambar.',
-            'cover_image.mimes' => 'Format sampul harus JPG, PNG, atau WebP.',
-            'cover_image.max' => 'Ukuran gambar sampul maksimal 3 MB.',
+            'originality_confirmed.required' => 'Pernyataan orisinalitas wajib disetujui.',
+            'pdf_file.mimes' => 'Berkas harus berupa file format PDF.',
+            'pdf_file.max' => 'Ukuran berkas PDF maksimal 50 MB.',
         ];
     }
 }
