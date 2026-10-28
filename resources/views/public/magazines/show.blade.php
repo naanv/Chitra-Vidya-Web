@@ -14,11 +14,108 @@
             .df-container.df-fullscreen {
                 z-index: 999999 !important;
             }
-            .df-ui-wrapper {
+
+            /* Floating Control Toolbar Bar (Bilah Navigasi Kontrol Bawah) */
+            .df-floating .df-ui-controls {
+                background-color: #0f172a !important; /* slate-900 */
+                border: 1px solid #334155 !important; /* slate-700 */
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.5) !important;
+                border-radius: 10px !important;
+                overflow: hidden !important;
+            }
+
+            /* Tombol-tombol kontrol */
+            .df-ui-controls .df-ui-btn {
+                background-color: #0f172a !important;
+                color: #ffffff !important;
+                font-weight: 600 !important;
+                transition: all 0.2s ease !important;
+            }
+
+            .df-ui-controls .df-ui-btn:hover {
+                background-color: #7c1fa0 !important; /* Ungu Khas Chitra Vidya */
+                color: #ffffff !important;
+            }
+
+            .df-ui-controls .df-ui-btn.df-active {
+                background-color: #7c1fa0 !important;
+                color: #ffffff !important;
+            }
+
+            .df-ui-controls .df-ui-btn.disabled,
+            .df-ui-controls .df-ui-btn.disabled:hover {
+                color: #475569 !important; /* slate-600 */
+                background-color: #0f172a !important;
+                cursor: not-allowed !important;
+            }
+
+            /* Indikator Nomor Halaman (Contoh: 9/32) */
+            .df-ui-controls .df-ui-page {
+                background-color: #1e293b !important; /* slate-800 */
+                color: #ffffff !important;
+                font-weight: 700 !important;
+                border-left: 1px solid #334155 !important;
+                border-right: 1px solid #334155 !important;
+            }
+
+            .df-ui-controls .df-ui-page label {
+                color: #ffffff !important;
+                font-weight: 700 !important;
+                font-size: 13px !important;
+                letter-spacing: 0.5px !important;
+            }
+
+            .df-ui-controls .df-ui-page input {
+                color: #ffffff !important;
+                background-color: #0f172a !important;
+                border: 1px solid #a855f7 !important;
+            }
+
+            /* Tombol Panah Kiri-Kanan di Sisi Lembaran Flipbook */
+            .df-container > .df-ui-btn.df-ui-prev,
+            .df-container > .df-ui-btn.df-ui-next {
+                background-color: rgba(15, 23, 42, 0.85) !important;
+                color: #ffffff !important;
+                border-radius: 8px !important;
+                border: 1px solid rgba(255, 255, 255, 0.15) !important;
+                backdrop-filter: blur(6px) !important;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+                transition: all 0.2s ease !important;
+            }
+
+            .df-container > .df-ui-btn.df-ui-prev:hover,
+            .df-container > .df-ui-btn.df-ui-next:hover {
+                background-color: #7c1fa0 !important;
+                color: #ffffff !important;
+                opacity: 1 !important;
+                transform: scale(1.08) !important;
+            }
+
+            /* Laci Panel Thumbnail Halaman */
+            .df-sidemenu {
+                background-color: #0f172a !important;
+                border-right: 1px solid #334155 !important;
+                color: #ffffff !important;
+            }
+
+            .df-sidemenu .df-ui-sidemenu-close {
+                background-color: #7c1fa0 !important;
+                color: #ffffff !important;
+            }
+
+            .df-sidemenu .df-thumb-container {
+                background-color: transparent !important;
+            }
+
+            .df-sidemenu .df-thumb-item {
+                border-color: #334155 !important;
                 color: #cbd5e1 !important;
             }
-            .df-ui-btn {
-                color: #e2e8f0 !important;
+
+            .df-sidemenu .df-thumb-item:hover,
+            .df-sidemenu .df-thumb-item.df-thumb-active {
+                border-color: #c084fc !important;
+                box-shadow: 0 0 10px rgba(192, 132, 252, 0.4) !important;
             }
         </style>
     @endpush
