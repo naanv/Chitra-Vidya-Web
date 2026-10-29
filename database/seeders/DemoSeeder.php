@@ -7,6 +7,7 @@ use App\Enums\ContentStatus;
 use App\Enums\UserRole;
 use App\Models\Article;
 use App\Models\Category;
+use App\Models\Magazine;
 use App\Models\Publisher;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -112,6 +113,51 @@ class DemoSeeder extends Seeder
             ]
         );
 
+        // Akun Tambahan Pengguna (Sesuai Akun yang Pernah Dibuat Pengguna):
+        // 1. Akun Admin Pribadi: Nanda
+        $adminNanda = User::updateOrCreate(
+            ['email' => 'nandaputrawigunaex144@gmail.com'],
+            [
+                'name' => 'Nanda',
+                'password' => Hash::make('password123'),
+                'role' => UserRole::Admin,
+                'tipe_akun' => AccountType::Siswa,
+                'kelas_atau_mapel' => 'XII PPLG',
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ]
+        );
+        $adminNanda->publishers()->sync([$chitraVidya->id, $osis->id, $umum->id]);
+
+        // 2. Akun Editor: Dega
+        $editorDega = User::updateOrCreate(
+            ['email' => 'agusdega@gmail.com'],
+            [
+                'name' => 'Dega',
+                'password' => Hash::make('password123'),
+                'role' => UserRole::Editor,
+                'tipe_akun' => AccountType::Siswa,
+                'kelas_atau_mapel' => 'XI PPLG',
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ]
+        );
+        $editorDega->publishers()->sync([$osis->id]);
+
+        // 3. Akun Kontributor: silva handila
+        $kontributorSilva = User::updateOrCreate(
+            ['email' => 'silvahandika@gmail.com'],
+            [
+                'name' => 'silva handila',
+                'password' => Hash::make('password123'),
+                'role' => UserRole::Kontributor,
+                'tipe_akun' => AccountType::Siswa,
+                'kelas_atau_mapel' => 'XII PPLG',
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ]
+        );
+
         // 3. Buat Kategori Contoh bila belum ada
         $catBerita = Category::firstOrCreate(
             ['slug' => 'kegiatan-sekolah'],
@@ -165,6 +211,50 @@ class DemoSeeder extends Seeder
                 'body' => '<p>Literasi digital bukan sekadar kemampuan mengoperasikan gawai pintar, melainkan kecakapan berpikir kritis dalam memilah kebenaran informasi.</p>',
                 'status' => ContentStatus::Pending,
                 'originality_confirmed_at' => now(),
+            ]
+        );
+        // 5. Terbitkan Majalah Contoh & Majalah yang Diunggah Pengguna
+        Magazine::firstOrCreate(
+            ['slug' => 'majalah-cv-edisi-i'],
+            [
+                'user_id' => $adminNanda->id,
+                'category_id' => $catMajalah->id,
+                'publisher_id' => $chitraVidya->id,
+                'title' => 'MAJALAH CV EDISI I',
+                'edition' => 'EDISI I',
+                'description' => 'Majalah digital edisi perdana Ekstrakurikuler Jurnalistik Chitra Vidya SMK Pariwisata Triatma Jaya Badung.',
+                'cover_image' => 'magazines/covers/v9NkFOTxSfdGBgWAkH8ypLLcaRQRmTtc.png',
+                'credit' => 'TIM REDAKSI CHITRA VIDYA',
+                'pdf_path' => 'magazines/5e08b689-de80-4fd8-8a7b-2f5eec0afb56.pdf',
+                'pdf_size' => 7179511,
+                'page_count' => 16,
+                'conversion_status' => 'done',
+                'allow_download' => true,
+                'status' => ContentStatus::Published,
+                'originality_confirmed_at' => now(),
+                'published_at' => now()->subDay(),
+            ]
+        );
+
+        Magazine::firstOrCreate(
+            ['slug' => 'test-2'],
+            [
+                'user_id' => $adminNanda->id,
+                'category_id' => $catMajalah->id,
+                'publisher_id' => $chitraVidya->id,
+                'title' => 'TEst 2',
+                'edition' => 'EDISI I',
+                'description' => 'Majalah digital edisi kedua dengan flipbook 3D interaktif.',
+                'cover_image' => 'magazines/covers/XdDsh2BJkPJr7m5qadXYWgVrSBNneZLm.png',
+                'credit' => 'TIM REDAKSI CHITRA VIDYA',
+                'pdf_path' => 'magazines/d5e62cd4-3159-43f7-b4c7-b4655dc3a592.pdf',
+                'pdf_size' => 7465413,
+                'page_count' => 32,
+                'conversion_status' => 'done',
+                'allow_download' => true,
+                'status' => ContentStatus::Published,
+                'originality_confirmed_at' => now(),
+                'published_at' => now(),
             ]
         );
     }

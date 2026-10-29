@@ -36,7 +36,8 @@
         </div>
     </div>
 
-    <!-- Highlight: Publikasi Portal Sekolah (Website Live & Public) -->
+    <!-- Highlight: Publikasi Portal Sekolah (Website Live & Public) - Khusus Editor & Admin -->
+    @if(! $user->isKontributor())
     <div class="mb-8">
         <div class="flex items-center justify-between mb-3">
             <div>
@@ -108,6 +109,7 @@
             </div>
         </div>
     </div>
+    @endif
 
     <!-- Quota Alert for Kontributor -->
     @if($user->isKontributor())

@@ -58,7 +58,7 @@ class ProductionSeeder extends Seeder
             ['email' => 'admin@chitravidya.sch.id'],
             [
                 'name' => 'Administrator Chitra Vidya',
-                'password' => Hash::make('AdminSecure2026!'),
+                'password' => Hash::make('password123'),
                 'role' => UserRole::Admin,
                 'tipe_akun' => AccountType::Guru,
                 'kelas_atau_mapel' => 'Teknologi Informasi & Pembina',
@@ -66,6 +66,8 @@ class ProductionSeeder extends Seeder
                 'email_verified_at' => now(),
             ]
         );
+        // Ensure password is password123 even if already exists
+        $admin->update(['password' => Hash::make('password123')]);
 
         AuditLogger::log('system.seeded_production', $admin, ['message' => 'Production seeds generated'], $admin);
 
